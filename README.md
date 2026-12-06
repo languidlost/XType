@@ -2,7 +2,8 @@
 
 A bare-bones, distraction-free writing firmware for the **Xteink X3**
 (ESP32-C3, 792×528), **Xteink X4** (ESP32-C3, 800×480), and **Xteink X4 Pro**
-(ESP32-S3, 800×480), all verified on physical hardware. Install it in your
+(ESP32-S3, 800×480), verified on physical hardware, with an experimental build
+target for the **Seeed reTerminal Sticky** (ESP32-S3, 800×480). Install it in your
 browser over USB alongside
 [CrossPoint Reader](https://github.com/crosspoint-reader/crosspoint-reader), as
 the sole firmware, or launch it on the X4 through
@@ -54,6 +55,18 @@ half-page scrolling, on-screen touch keyboard, capacitive Home short/long-press
 navigation, BLE keyboard typing, Google Drive sync, Time zone picker, and
 dual-booting with CrossPoint. See [Not yet verified](#not-yet-verified) for the
 few edge cases not yet exercised.
+
+The reTerminal Sticky has a build target using the FreeInk SDK's board profile.
+On the tested SSD1677 (V1) unit, Sticky uses windowed updates for small
+page-mode changes; XType's X4-specific SSD1677 typing waveform is not used.
+The Sticky-specific differential LUT measures 190–191 ms for panel refresh and
+197–199 ms end-to-end for small windows on the tested unit; the user reports no
+noticeable ghosting or fading at this setting. The rails power down after 5
+seconds idle, and a clean refresh is scheduled after 120 partial updates once
+typing pauses. See the
+[Sticky SSD1677 tuning guide](docs/reterminal-sticky-ssd1677.md) for the driver
+changes, measured timings, waveform settings, and a roadmap for porting the
+approach to another application. SSD2677 (V2) is not validated.
 
 ## Install
 
@@ -412,6 +425,10 @@ note at the cursor.
 
 ## Not yet verified
 
+- reTerminal Sticky SSD1677 speed and image quality were tested on one V1 unit;
+  results may vary across panels and temperatures. SSD2677 (V2) and
+  deep-sleep/wake remain unverified. The V1 unit has also been exercised with
+  buttons, touch, Bluetooth, SD, and ordinary display updates.
 - Keyboards that ask for a passkey when pairing (one keyboard has been paired,
   used for typing, and reconnected by itself after restarts).
 - The guard on auto-repeat doing its job in a real stall. The test keyboard
@@ -471,6 +488,7 @@ X4's shared display/SD bus.
 .tools/venv/bin/pio run                       # builds dist/XType.bin (ESP32-C3 X4)
 .tools/venv/bin/pio run -e x3                 # builds dist/XType-x3.bin (ESP32-C3 X3)
 .tools/venv/bin/pio run -e x4pro              # builds dist/XType-x4pro.bin (ESP32-S3 X4 Pro)
+.tools/venv/bin/pio run -e sticky             # builds dist/XType-sticky.bin (Seeed reTerminal Sticky)
 crosspoint/build.sh --target all              # builds dist/CrossPoint-XType.bin and CrossPoint-XType-x4pro.bin
 scripts/build_guide_pdf.sh                    # regenerates docs/XType-Guide.pdf
 scripts/build_web.sh                          # assembles web/firmware/ + web/emu/ + manifest.json
@@ -497,6 +515,12 @@ becomes (off by default: it puts what is typed in the log), `xt epd` reads the d
 and factory settings, `xt replay` / `xt replaystat` measure how promptly keys reach the app, `xt kb`
 asks the keyboard whether it is there and dumps recent raw HID reports/decoder
 state, and `xt kbreconnect` drops and re-establishes the BLE link.
+On the reTerminal Sticky, `xt buttons` also reports raw Up/Down levels and
+whether GT911 is initialized or currently tracking a touch; its serial log
+includes the GT911 probe result. Run `xt btnlog 1` to trace GPIO levels, button
+events, touch contact edges, and touch events queued for the app; use `xt btnlog
+0` to stop the trace. Sticky builds also log when the app consumes a queued
+touch or key event.
 
 Log lines are never waited for: if nothing is reading the USB port they are
 dropped. (Waiting for room in the port's buffer, which is the Arduino default,
@@ -509,6 +533,12 @@ write unless it finds Launcher-X4's layout, XType's own standalone layout, or
 the two-slot XType + CrossPoint layout (`partitions_dual.csv`); it only writes
 the app (unless `--start-xtype` is passed on a dual-boot device, which also
 blanks `otadata` at `0xE000` so the device restarts into XType).
+
+The `sticky` image is an app binary only; the X4-specific flashing scripts and
+browser flasher do not support the reTerminal Sticky. Preserve the device's
+bootloader and partition layout when installing it. The tested SSD1677 unit
+boots and operates with SD, touch, buttons, Bluetooth, and display updates;
+deep-sleep/wake and SSD2677 (V2) remain unverified.
 
 The toolchain lives in `.tools/` (a standalone Python with PlatformIO) and
 PlatformIO's packages in `~/.platformio`.

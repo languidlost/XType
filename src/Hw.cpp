@@ -26,13 +26,14 @@
 #include <esp_sleep.h>
 
 #include <atomic>
+#include <cstring>
 
 namespace hw {
 
 namespace {
 
-// Display and SD wiring comes from BoardConfig::ACTIVE so the same code builds
-// for both the original X4 (ESP32-C3) and X4 Pro (ESP32-S3).
+// Display and SD wiring comes from BoardConfig::ACTIVE so this code can serve
+// multiple FreeInk-supported boards without hard-coded pin variants.
 int8_t spiMisoPin() {
   return BoardConfig::ACTIVE.sdmmc.busWidth ? -1 : BoardConfig::ACTIVE.sd.miso;
 }
@@ -47,9 +48,7 @@ uint32_t epdSpiHz() {
 #endif
 }
 
-bool supportsQuickSsd1677() {
-  return BoardConfig::ACTIVE.displayController == BoardConfig::DisplayController::SSD1677;
-}
+bool supportsQuickSsd1677();
 
 bool supportsQuickUc8179() {
   return BoardConfig::ACTIVE.displayController == BoardConfig::DisplayController::UC8179;
@@ -82,6 +81,28 @@ EInkDisplay g_display(-1, -1, -1, -1, -1, -1);  // begin() uses BoardConfig::ACT
 InputManager g_input;
 xcore::Canvas g_canvas(nullptr);
 bool g_sdReady = false;
+
+bool isSsd1677Controller() {
+  const char* controller = g_display.getControllerName();
+  return controller && std::strcmp(controller, "SSD1677") == 0;
+}
+
+bool supportsQuickSsd1677() {
+#if FREEINK_DEVICE_STICKY
+  return false;  // Sticky uses the SDK's panel-specific waveform, not the X4 custom path.
+#else
+  return isSsd1677Controller();
+#endif
+}
+
+bool supportsStickySsd1677() {
+#if FREEINK_DEVICE_STICKY
+  return isSsd1677Controller();
+#else
+  return false;
+#endif
+}
+
 // Starts at the threshold so the first screen after boot is drawn with a
 // clean-up refresh: the panel still shows whatever Launcher left on it.
 int g_fastCount = kFastBeforeClean;
@@ -150,6 +171,11 @@ constexpr uint32_t kSettleAfterMs = 600;
 // often, so it is done less often to avoid background blink on every keystroke.
 constexpr int kHoldEvery = 16;
 constexpr int kHoldEverySsd = 8;
+// Sticky's vendor DU waveform is reliable but not instantaneous. Favor short
+// writing bursts over ghost suppression by keeping rails warm longer and
+// allowing more partials before a clean refresh.
+constexpr int kStickyFastBeforeClean = 120;
+constexpr uint32_t kStickyRailsOffAfterMs = 5000;
 // Pause before the rails are dropped. While they are up the panel's common
 // electrode is held at its bias, and pixels that nothing is scanning drift
 // towards grey, faster in bright light (what CrossPoint calls sunlight fading,
@@ -212,6 +238,9 @@ int g_fastFrames = 0;
 int g_vcom = 0x30;
 bool g_cleanDone = false;     // a clean-up refresh has run since power-up
 bool g_railsOn = false;       // we powered the panel's rails and have not dropped them
+bool g_stickyRailsOn = false;
+bool g_stickyCleanPending = false;
+uint32_t g_stickyLastRefreshMs = 0;
 bool g_epdDeepSleep = false;  // SSD1677 is in Deep Sleep Mode 2 (0x10 = 0x03)
 Lut g_lutLoaded = Lut::None;
 bool g_settlePending = false;
@@ -1313,10 +1342,11 @@ struct HoldButton {
 void buttonTask(void*) {
   auto send = [](xcore::Key k) {
     const auto key = static_cast<uint8_t>(k);
+    const bool queued = g_buttonQueue && xQueueSend(g_buttonQueue, &key, 0) == pdTRUE;
     if (g_buttonLog.load(std::memory_order_relaxed)) {
-      Serial.printf("[btn] key=%u\n", static_cast<unsigned>(k));
+      Serial.printf("[btn] key=%u queued=%d\n", static_cast<unsigned>(k), queued ? 1 : 0);
     }
-    if (xQueueSend(g_buttonQueue, &key, 0) == pdTRUE) notifyInput();  // queue full: the press is dropped
+    if (queued) notifyInput();  // queue full: the press is dropped
   };
   // The press that woke the device must not count as a new press (it would put
   // the device straight back to sleep), so the power button is ignored until it
@@ -1341,6 +1371,8 @@ void buttonTask(void*) {
     bool anyActive = false;
     if (g_wireMutex) xSemaphoreTake(g_wireMutex, portMAX_DELAY);
     g_input.update();
+    const bool sharedConfirmPower =
+        BoardConfig::ACTIVE.inputStyle == BoardConfig::InputStyle::DigitalConfirmPowerHold;
     if (g_buttonLog.load(std::memory_order_relaxed) &&
         BoardConfig::ACTIVE.inputStyle == BoardConfig::InputStyle::XteinkAdcLadder) {
       InputManager::ButtonAdcSample g1{}, g2{};
@@ -1353,11 +1385,31 @@ void buttonTask(void*) {
         lastPwr = pwr;
         Serial.printf("[btn] adc1=%d(b=%d) adc2=%d(b=%d) pwr=%d\n", g1.raw, g1.button, g2.raw, g2.button, pwr);
       }
+    } else if (g_buttonLog.load(std::memory_order_relaxed)) {
+      const auto readPin = [](int8_t pin) { return pin >= 0 ? digitalRead(pin) : -1; };
+      const int up = readPin(BoardConfig::ACTIVE.input.up);
+      const int down = readPin(BoardConfig::ACTIVE.input.down);
+      const int pwr = readPin(BoardConfig::ACTIVE.input.power);
+      if (lastRaw1 != up || lastRaw2 != down || lastPwr != pwr) {
+        lastRaw1 = up;
+        lastRaw2 = down;
+        lastPwr = pwr;
+        Serial.printf("[btn] up=%d:%d down=%d:%d pwr=%d:%d\n",
+                      static_cast<int>(BoardConfig::ACTIVE.input.up), up,
+                      static_cast<int>(BoardConfig::ACTIVE.input.down), down,
+                      static_cast<int>(BoardConfig::ACTIVE.input.power), pwr);
+      }
     } else if (!g_buttonLog.load(std::memory_order_relaxed)) {
       lastRaw1 = lastRaw2 = lastPwr = -1;
     }
     if (g_wireMutex) xSemaphoreGive(g_wireMutex);
+    if (sharedConfirmPower) {
+      if (g_input.wasPressed(InputManager::BTN_CONFIRM)) send(xcore::Key::BtnConfirm);
+      if (g_input.wasPressed(InputManager::BTN_POWER)) send(xcore::Key::BtnPowerLong);
+      anyActive = g_input.isPowerButtonPhysicallyPressed();
+    }
     for (HoldButton& b : holds) {
+      if (sharedConfirmPower && (b.index == InputManager::BTN_POWER || b.index == InputManager::BTN_CONFIRM)) continue;
       const bool pressed = g_input.isPressed(b.index);
       const bool rawPressed =
           b.index == InputManager::BTN_POWER && g_input.isPowerButtonPhysicallyPressed();
@@ -1397,6 +1449,9 @@ void buttonTask(void*) {
           contactActive = true;
           contactStartNx = liveNx;
           contactStartNy = liveNy;
+          if (g_buttonLog.load(std::memory_order_relaxed)) {
+            Serial.printf("[touch] contact down xy=%.3f,%.3f\n", liveNx, liveNy);
+          }
         }
         contactCurNx = liveNx;
         contactCurNy = liveNy;
@@ -1414,9 +1469,14 @@ void buttonTask(void*) {
       }
       auto sendTouch = [](float nx, float ny, float endNx, float endNy, bool longPress, bool swipe,
                           bool holdMove = false, bool holdEnd = false) {
-        if (!g_touchQueue) return;
+        const char* type = holdMove ? "move" : holdEnd ? "end" : longPress ? "long" : swipe ? "swipe" : "tap";
         const TouchEvent tev{nx, ny, endNx, endNy, millis(), longPress, swipe, holdMove, holdEnd};
-        if (xQueueSend(g_touchQueue, &tev, 0) == pdTRUE) notifyInput();
+        const bool queued = g_touchQueue && xQueueSend(g_touchQueue, &tev, 0) == pdTRUE;
+        if (g_buttonLog.load(std::memory_order_relaxed)) {
+          Serial.printf("[touch] event=%s xy=%.3f,%.3f end=%.3f,%.3f queued=%d\n",
+                        type, nx, ny, endNx, endNy, queued ? 1 : 0);
+        }
+        if (queued) notifyInput();
       };
       float nx = 0, ny = 0, endNx = 0, endNy = 0;
       bool emitted = false;
@@ -1453,6 +1513,9 @@ void buttonTask(void*) {
         emitted = true;
       }
       if (!liveDown && contactActive) {
+        if (g_buttonLog.load(std::memory_order_relaxed)) {
+          Serial.printf("[touch] contact up xy=%.3f,%.3f\n", contactCurNx, contactCurNy);
+        }
         contactActive = false;
         if (!emitted) {
           const float dx = contactCurNx - contactStartNx;
@@ -1534,6 +1597,9 @@ constexpr uint8_t kMaxWakeRefusals = 3;
 }  // namespace
 
 void confirmWake() {
+  // Sticky's battery latch must be asserted before even checking the wake
+  // button; otherwise the board powers off when that button is released.
+  BoardConfig::holdPowerRails();
   const esp_sleep_wakeup_cause_t cause = esp_sleep_get_wakeup_cause();
   const bool buttonWake = cause == ESP_SLEEP_WAKEUP_GPIO || cause == ESP_SLEEP_WAKEUP_EXT1;
   if (!buttonWake) {
@@ -1572,12 +1638,12 @@ bool begin() {
   // further log line then blocks for two seconds (20 tries of 100 ms). With no
   // wait, a line that does not fit is dropped instead. The console switches the
   // wait back on while it answers a command (Console.cpp).
+#if FREEINK_SERIAL_HAS_TX_TIMEOUT
   Serial.setTxTimeoutMs(0);
+#endif
 
-  // X4 Pro needs power.latch0 (GPIO1) asserted before peripherals and GT911
-  // touch come up; X4 asserts GPIO13. On X3, GPIO13 feeds the SD rail on the
-  // shared SPI bus: release and power it before probing the display pins.
-  BoardConfig::holdPowerRails();
+  // Release the SD rail before probing display pins. On X3, GPIO13 also feeds
+  // this rail on the shared SPI bus.
   BoardConfig::releaseSdRail();
   initFrontlight();
 
@@ -1682,6 +1748,8 @@ static void cleanRefresh() {
   syncShadow(g_display.getFrameBuffer());
   g_fastCount = 0;
   g_cleanDone = true;
+  g_stickyRailsOn = false;
+  g_stickyCleanPending = false;
 }
 
 void show(Refresh mode) {
@@ -1698,7 +1766,10 @@ void show(Refresh mode) {
   // updates have piled up.
   const bool quick = g_fastFrames > 0 && supportsQuick();
   bool clean = mode == Refresh::Clean || !g_cleanDone;
-  if (mode == Refresh::Page && g_fastCount >= (quick ? kQuickBeforeClean : kFastBeforeClean)) clean = true;
+  if (mode == Refresh::Page && g_fastCount >= (quick ? kQuickBeforeClean : kFastBeforeClean) &&
+      !supportsStickySsd1677()) {
+    clean = true;
+  }
   const uint32_t start = millis();
   const uint8_t* fb = g_display.getFrameBuffer();
   const Dirty dirty = rehash(fb);
@@ -1794,8 +1865,12 @@ void show(Refresh mode) {
     if (uc) uc8179WaitIdle(false);
     else x3WaitBusy(false);
   }
-  const bool window =
-      mode == Refresh::Fast && windowBytes <= kMaxWindowBytes && largestFreeBlock() > windowBytes + 4096;
+  // Sticky's SSD1677 vendor waveform supports fast partials for page-mode UI
+  // changes too; avoid sending a full frame for small menu/cursor updates.
+  const bool stickyPageWindow =
+      FREEINK_DEVICE_STICKY && isSsd1677Controller() && mode == Refresh::Page;
+  const bool window = (mode == Refresh::Fast || stickyPageWindow) && windowBytes <= kMaxWindowBytes &&
+                      largestFreeBlock() > windowBytes + 4096;
   if (window) {
     g_display.displayWindow(static_cast<uint16_t>(dirty.c0 * 8), static_cast<uint16_t>(dirty.r0),
                             static_cast<uint16_t>(cols * 8), static_cast<uint16_t>(rows), uc);
@@ -1804,11 +1879,30 @@ void show(Refresh mode) {
   }
   epdAfterSdkRefresh();
   syncShadow(fb);
+  if (supportsStickySsd1677()) {
+    g_stickyRailsOn = true;
+    g_stickyLastRefreshMs = millis();
+    if (g_fastCount >= kStickyFastBeforeClean) g_stickyCleanPending = true;
+  }
   Serial.printf("[epd] fast %s %u ms (%u bytes)\n", window ? "window" : "frame",
                 static_cast<unsigned>(millis() - start), static_cast<unsigned>(window ? windowBytes : kRows * kCols));
 }
 
 void idle() {
+  if (supportsStickySsd1677()) {
+    if (!g_stickyRailsOn) return;
+    const uint32_t since = millis() - g_stickyLastRefreshMs;
+    if (g_stickyCleanPending && since >= kSettleAfterMs) {
+      const uint32_t start = millis();
+      cleanRefresh();
+      Serial.printf("[epd] idle clean %u ms\n", static_cast<unsigned>(millis() - start));
+    } else if (since >= kStickyRailsOffAfterMs) {
+      setPowerSaving(false);
+      g_display.powerOffBetweenFrames();
+      g_stickyRailsOn = false;
+    }
+    return;
+  }
   if (!supportsQuick()) return;
   if (g_railsOn) {
     const uint32_t since = millis() - g_lastQuickMs;
@@ -1836,6 +1930,14 @@ void idle() {
 }
 
 void parkPanel() {
+  if (supportsStickySsd1677()) {
+    if (g_stickyRailsOn) {
+      setPowerSaving(false);
+      g_display.powerOffBetweenFrames();
+      g_stickyRailsOn = false;
+    }
+    return;
+  }
   if (!supportsQuick()) return;
   if (g_railsOn) {
     setPowerSaving(false);
@@ -1892,7 +1994,9 @@ void printButtons() {
   InputManager::ButtonAdcSample g1{-1, -1, -1}, g2{-1, -1, -1};
   int mv1 = -1, mv2 = -1;
   uint8_t pressedMask = 0;
+  float touchX = 0, touchY = 0;
   bool pwrPhys = false;
+  bool touchDownNow = false;
   const int8_t pwrPin = BoardConfig::ACTIVE.input.power;
   int pwrLevel = -1;
   const bool adcLadder = BoardConfig::ACTIVE.inputStyle == BoardConfig::InputStyle::XteinkAdcLadder;
@@ -1907,14 +2011,19 @@ void printButtons() {
   }
   if (pwrPin >= 0) pwrLevel = digitalRead(pwrPin);
   pwrPhys = g_input.isPowerButtonPhysicallyPressed();
+  const bool touchPresent = g_input.hasTouch();
+  if (touchPresent) touchDownNow = g_input.isTouchHeldAt(touchX, touchY);
   if (g_wireMutex) xSemaphoreGive(g_wireMutex);
   Serial.printf(
       "OK buttons style=%d ticks=%u pressed=0x%02x adc1=pin%d:%d(%dmV,btn=%d) adc2=pin%d:%d(%dmV,btn=%d) "
-      "pwr=pin%d:%d(phys=%d)\n",
+      "up=pin%d:%d down=pin%d:%d pwr=pin%d:%d(phys=%d) touch=%d held=%d xy=%.3f,%.3f\n",
       static_cast<int>(BoardConfig::ACTIVE.inputStyle),
       static_cast<unsigned>(g_buttonTicks.load(std::memory_order_relaxed)), static_cast<unsigned>(pressedMask),
-      g1.pin, g1.raw, mv1, g1.button, g2.pin, g2.raw, mv2, g2.button, static_cast<int>(pwrPin), pwrLevel,
-      pwrPhys ? 1 : 0);
+      g1.pin, g1.raw, mv1, g1.button, g2.pin, g2.raw, mv2, g2.button, static_cast<int>(BoardConfig::ACTIVE.input.up),
+      BoardConfig::ACTIVE.input.up >= 0 ? digitalRead(BoardConfig::ACTIVE.input.up) : -1,
+      static_cast<int>(BoardConfig::ACTIVE.input.down),
+      BoardConfig::ACTIVE.input.down >= 0 ? digitalRead(BoardConfig::ACTIVE.input.down) : -1,
+      static_cast<int>(pwrPin), pwrLevel, pwrPhys ? 1 : 0, touchPresent ? 1 : 0, touchDownNow ? 1 : 0, touchX, touchY);
 }
 
 void setUcFrameRate(int pll) {
@@ -1940,7 +2049,9 @@ void setFastFrames(int frames) {
 int defaultFastFrames() {
   switch (BoardConfig::ACTIVE.displayController) {
     case BoardConfig::DisplayController::SSD1677:
-      return 4;
+      // Sticky panels need the SDK's board-specific waveform; the custom
+      // SSD1677 waveform is for X4.
+      return supportsQuickSsd1677() ? 4 : 0;
     case BoardConfig::DisplayController::UC8179:
       return 12;
     case BoardConfig::DisplayController::UC8253:

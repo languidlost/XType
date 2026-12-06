@@ -118,12 +118,11 @@ void App::begin() {
   hw::confirmWake();  // back to sleep, without returning, unless the power button is being held
   hw::registerInputTask();
   const bool sd = hw::begin();
-  // The look. true: the plain list UI on both devices (square buttons to tap on
-  // the X4 Pro). `!hw::hasTouch()` instead gives the X4 Pro its rounded "Bubble
-  // UI" back; the X4 is the list UI either way.
+  // Use the plain list UI on all boards; touchscreen panels get tappable
+  // controls. `!hw::hasTouch()` restores the older rounded X4 Pro UI.
   ui::setPlainUi(true);
-  // Undo history: generous where there is memory for it (the X4 Pro's PSRAM),
-  // modest on the X4, whose whole heap is a few tens of kilobytes.
+  // Touch-capable S3 boards have enough PSRAM for generous undo history; the
+  // X4's smaller heap keeps a modest limit.
   editor_.setUndoLimit(hw::hasTouch() ? 256 * 1024 : 12 * 1024);
   lastInputMs_ = millis();
   logHeap("after hw::begin");
@@ -158,7 +157,8 @@ void App::begin() {
     Serial.printf("[notes] %d converted to Rich Text\n", converted);
   }
 
-  // Keep BLE off at boot on an unpaired X4 Pro (uses touch / OSK); X4 or paired devices start it immediately.
+  // Keep BLE off at boot on an unpaired touch device (which can use the OSK).
+  // Keyboard-only devices or already-paired touch devices start it immediately.
   if (!hw::hasTouch() || keyboard::hasPairedDevices()) {
     if (!keyboard::begin()) Serial.println("[bt] Bluetooth failed to start");
   }
@@ -196,6 +196,10 @@ bool App::nextEvent(KeyEvent& ev, uint32_t waitMs, hw::TouchEvent* touchOut) {
     }
     hw::TouchEvent tev;
     if (hw::pollTouch(tev)) {
+#if FREEINK_DEVICE_STICKY
+      Serial.printf("[app] touch long=%d swipe=%d holdEnd=%d xy=%.3f,%.3f\n",
+                    tev.longPress ? 1 : 0, tev.swipe ? 1 : 0, tev.holdEnd ? 1 : 0, tev.nx, tev.ny);
+#endif
       hw::setPowerSaving(false);
       lastInputMs_ = millis();
       keyboard::cancelRepeat();
@@ -222,7 +226,12 @@ bool App::nextEvent(KeyEvent& ev, uint32_t waitMs, hw::TouchEvent* touchOut) {
       ev.key = tev.longPress ? Key::BtnConfirmLong : Key::BtnConfirm;
       return true;
     }
-    if (hw::pollButton(ev) || console::poll(ev)) {
+    const bool fromButton = hw::pollButton(ev);
+    const bool fromConsole = !fromButton && console::poll(ev);
+    if (fromButton || fromConsole) {
+#if FREEINK_DEVICE_STICKY
+      Serial.printf("[app] key=%u source=%s\n", static_cast<unsigned>(ev.key), fromButton ? "gpio" : "console");
+#endif
       hw::setPowerSaving(false);
       lastInputMs_ = millis();
       keyboard::cancelRepeat();

@@ -1,4 +1,4 @@
-// XType: distraction-free writing firmware for the Xteink X4.
+// XType: distraction-free writing firmware for FreeInk-supported e-paper devices.
 #include <Arduino.h>
 
 #include "App.h"
