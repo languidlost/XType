@@ -2,7 +2,7 @@
 
 This guide records the XType changes physically tested on one Seeed reTerminal
 Sticky with the SSD1677 V1 controller, and gives a future coding agent a
-hardware-specific path for adapting the approach to Draftling or another app.
+hardware-specific path for adapting the approach to another implementation.
 It does not certify the SSD2677 V2 or other SSD1677 modules.
 
 ## Result on the tested unit
