@@ -557,6 +557,7 @@ PlatformIO's packages in `~/.platformio`.
 | `tools`, `tests`, `scripts`, `docs` | Font generator, tests, build/deploy helpers, PDF manual (`docs/XType-Guide.pdf`) |
 
 ## Credits and licences
+XType is licensed under the [MIT License](https://github.com/arussellturner/XType?tab=readme-ov-file#:~:text=licensed%20under%20the-,MIT%20License.,-FreeInk%20SDK%20(MIT)).
 
 - [FreeInk SDK](https://github.com/Free-Ink/freeink-sdk) (MIT) for the X4 / X4 Pro
   display, input, storage and Bluetooth host drivers, and
