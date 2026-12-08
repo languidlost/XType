@@ -1,4 +1,4 @@
-// Board glue for the Xteink X4: display, buttons, SD card, battery, sleep.
+// Board glue for supported FreeInk devices: display, buttons, SD card, battery, sleep.
 #pragma once
 #include <cstdint>
 
@@ -68,7 +68,7 @@ void waitInput(uint32_t maxMs);
 void setPowerSaving(bool idle);
 void setBleActive(bool active);
 
-// Touch support (X4 Pro GT911). When hasTouch() is false, pollTouch() returns false.
+// GT911 touch support. When hasTouch() is false, pollTouch() returns false.
 bool hasTouch();
 struct TouchEvent {
   float nx = 0;

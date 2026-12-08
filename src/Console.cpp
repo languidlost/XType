@@ -3,6 +3,7 @@
 #include <Arduino.h>
 #include <ArduinoJson.h>
 #include <BleKeyboardHost.h>
+#include <BoardConfig.h>
 #include <SDCardManager.h>
 #include <mbedtls/base64.h>
 
@@ -323,10 +324,14 @@ bool poll(KeyEvent& ev) {
         Serial.println("ERR line too long");
       } else if (g_len > 0) {
         g_line[g_len] = '\0';
+#if FREEINK_SERIAL_HAS_TX_TIMEOUT
         Serial.setTxTimeoutMs(kReplyWaitMs);
+#endif
         run(g_line);
         Serial.flush();
+#if FREEINK_SERIAL_HAS_TX_TIMEOUT
         Serial.setTxTimeoutMs(g_logWaitMs);
+#endif
       }
       g_len = 0;
       g_overlong = false;
