@@ -19,10 +19,10 @@ FONT_DIR = ROOT / "tools" / "fonts"
 OUT_SRC = ROOT / "lib" / "xcore" / "src" / "fonts"
 OUT_HDR = ROOT / "lib" / "xcore" / "include" / "xcore" / "FontData.h"
 
-# Pixel sizes. Body sizes XS..XL are the first five; the two larger sizes exist
-# only so rendered headings can step up from the XL body size.
-SIZES = [20, 24, 28, 33, 39, 46, 54]
-BODY_SIZES = SIZES[:5]
+# Pixel sizes. Body sizes XS..XXL are the first six; the two larger sizes exist
+# only so rendered headings can step up from the XXL body size.
+SIZES = [20, 24, 28, 33, 39, 46, 54, 64]
+BODY_SIZES = SIZES[:6]
 MONO_SCALE = 0.86  # JetBrains Mono runs wide; shrink so code matches body text
 
 # family -> style -> (file, weight, (embolden_x_frac, embolden_y_frac)). Weight only matters for variable fonts.
@@ -234,7 +234,7 @@ def main():
         '#include "xcore/Font.h"',
         "namespace xcore {",
         f"inline constexpr int kNumSizes = {len(SIZES)};      // sizes available per style",
-        f"inline constexpr int kNumBodySizes = {len(BODY_SIZES)};  // XS..XL",
+        f"inline constexpr int kNumBodySizes = {len(BODY_SIZES)};  // XS..XXL",
         "inline constexpr int kSizePx[kNumSizes] = {" + ", ".join(map(str, SIZES)) + "};",
     ]
     for name in fonts:

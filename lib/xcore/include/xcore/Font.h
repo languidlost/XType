@@ -43,7 +43,7 @@ const char* fontFamilyName(int family);
 void setFontFamily(int family);
 int fontFamily();
 // Font of the current family; sizeIndex is clamped to the sizes that exist
-// (0..4 are the body sizes XS..XL, 5 and 6 the larger heading sizes).
+// (0..5 are the body sizes XS..XXL, 6 and 7 the larger heading sizes).
 const Font& face(Face f, int sizeIndex);
 // The regular face of menus, bars and dialogs, in the current family: the
 // fonts' full regular weight, where the text of a note (face(Face::Regular))

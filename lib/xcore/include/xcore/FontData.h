@@ -2,9 +2,9 @@
 #pragma once
 #include "xcore/Font.h"
 namespace xcore {
-inline constexpr int kNumSizes = 7;      // sizes available per style
-inline constexpr int kNumBodySizes = 5;  // XS..XL
-inline constexpr int kSizePx[kNumSizes] = {20, 24, 28, 33, 39, 46, 54};
+inline constexpr int kNumSizes = 8;      // sizes available per style
+inline constexpr int kNumBodySizes = 6;  // XS..XXL
+inline constexpr int kSizePx[kNumSizes] = {20, 24, 28, 33, 39, 46, 54, 64};
 extern const Font kFont_regular_20;
 extern const Font kFont_regular_24;
 extern const Font kFont_regular_28;
@@ -12,6 +12,7 @@ extern const Font kFont_regular_33;
 extern const Font kFont_regular_39;
 extern const Font kFont_regular_46;
 extern const Font kFont_regular_54;
+extern const Font kFont_regular_64;
 extern const Font kFont_bold_20;
 extern const Font kFont_bold_24;
 extern const Font kFont_bold_28;
@@ -19,6 +20,7 @@ extern const Font kFont_bold_33;
 extern const Font kFont_bold_39;
 extern const Font kFont_bold_46;
 extern const Font kFont_bold_54;
+extern const Font kFont_bold_64;
 extern const Font kFont_italic_20;
 extern const Font kFont_italic_24;
 extern const Font kFont_italic_28;
@@ -26,6 +28,7 @@ extern const Font kFont_italic_33;
 extern const Font kFont_italic_39;
 extern const Font kFont_italic_46;
 extern const Font kFont_italic_54;
+extern const Font kFont_italic_64;
 extern const Font kFont_bolditalic_20;
 extern const Font kFont_bolditalic_24;
 extern const Font kFont_bolditalic_28;
@@ -33,6 +36,7 @@ extern const Font kFont_bolditalic_33;
 extern const Font kFont_bolditalic_39;
 extern const Font kFont_bolditalic_46;
 extern const Font kFont_bolditalic_54;
+extern const Font kFont_bolditalic_64;
 extern const Font kFont_sans_regular_20;
 extern const Font kFont_sans_regular_24;
 extern const Font kFont_sans_regular_28;
@@ -40,6 +44,7 @@ extern const Font kFont_sans_regular_33;
 extern const Font kFont_sans_regular_39;
 extern const Font kFont_sans_regular_46;
 extern const Font kFont_sans_regular_54;
+extern const Font kFont_sans_regular_64;
 extern const Font kFont_sans_bold_20;
 extern const Font kFont_sans_bold_24;
 extern const Font kFont_sans_bold_28;
@@ -47,6 +52,7 @@ extern const Font kFont_sans_bold_33;
 extern const Font kFont_sans_bold_39;
 extern const Font kFont_sans_bold_46;
 extern const Font kFont_sans_bold_54;
+extern const Font kFont_sans_bold_64;
 extern const Font kFont_sans_italic_20;
 extern const Font kFont_sans_italic_24;
 extern const Font kFont_sans_italic_28;
@@ -54,6 +60,7 @@ extern const Font kFont_sans_italic_33;
 extern const Font kFont_sans_italic_39;
 extern const Font kFont_sans_italic_46;
 extern const Font kFont_sans_italic_54;
+extern const Font kFont_sans_italic_64;
 extern const Font kFont_sans_bolditalic_20;
 extern const Font kFont_sans_bolditalic_24;
 extern const Font kFont_sans_bolditalic_28;
@@ -61,6 +68,7 @@ extern const Font kFont_sans_bolditalic_33;
 extern const Font kFont_sans_bolditalic_39;
 extern const Font kFont_sans_bolditalic_46;
 extern const Font kFont_sans_bolditalic_54;
+extern const Font kFont_sans_bolditalic_64;
 extern const Font kFont_ui_20;
 extern const Font kFont_ui_24;
 extern const Font kFont_sans_ui_20;
@@ -70,22 +78,23 @@ extern const Font kFont_mono_24;
 extern const Font kFont_mono_28;
 extern const Font kFont_mono_33;
 extern const Font kFont_mono_39;
+extern const Font kFont_mono_46;
 extern const Font kFont_logo;
 inline constexpr int kNumFamilies = 2;
 inline const char* const kFamilyNames[kNumFamilies] = {"Serif", "Sans"};
 // [family][face][size]; faces in the order of xcore::Face.
 inline const Font* const kFamilyFonts[kNumFamilies][4][kNumSizes] = {
     {
-        {&kFont_regular_20, &kFont_regular_24, &kFont_regular_28, &kFont_regular_33, &kFont_regular_39, &kFont_regular_46, &kFont_regular_54},
-        {&kFont_bold_20, &kFont_bold_24, &kFont_bold_28, &kFont_bold_33, &kFont_bold_39, &kFont_bold_46, &kFont_bold_54},
-        {&kFont_italic_20, &kFont_italic_24, &kFont_italic_28, &kFont_italic_33, &kFont_italic_39, &kFont_italic_46, &kFont_italic_54},
-        {&kFont_bolditalic_20, &kFont_bolditalic_24, &kFont_bolditalic_28, &kFont_bolditalic_33, &kFont_bolditalic_39, &kFont_bolditalic_46, &kFont_bolditalic_54},
+        {&kFont_regular_20, &kFont_regular_24, &kFont_regular_28, &kFont_regular_33, &kFont_regular_39, &kFont_regular_46, &kFont_regular_54, &kFont_regular_64},
+        {&kFont_bold_20, &kFont_bold_24, &kFont_bold_28, &kFont_bold_33, &kFont_bold_39, &kFont_bold_46, &kFont_bold_54, &kFont_bold_64},
+        {&kFont_italic_20, &kFont_italic_24, &kFont_italic_28, &kFont_italic_33, &kFont_italic_39, &kFont_italic_46, &kFont_italic_54, &kFont_italic_64},
+        {&kFont_bolditalic_20, &kFont_bolditalic_24, &kFont_bolditalic_28, &kFont_bolditalic_33, &kFont_bolditalic_39, &kFont_bolditalic_46, &kFont_bolditalic_54, &kFont_bolditalic_64},
     },
     {
-        {&kFont_sans_regular_20, &kFont_sans_regular_24, &kFont_sans_regular_28, &kFont_sans_regular_33, &kFont_sans_regular_39, &kFont_sans_regular_46, &kFont_sans_regular_54},
-        {&kFont_sans_bold_20, &kFont_sans_bold_24, &kFont_sans_bold_28, &kFont_sans_bold_33, &kFont_sans_bold_39, &kFont_sans_bold_46, &kFont_sans_bold_54},
-        {&kFont_sans_italic_20, &kFont_sans_italic_24, &kFont_sans_italic_28, &kFont_sans_italic_33, &kFont_sans_italic_39, &kFont_sans_italic_46, &kFont_sans_italic_54},
-        {&kFont_sans_bolditalic_20, &kFont_sans_bolditalic_24, &kFont_sans_bolditalic_28, &kFont_sans_bolditalic_33, &kFont_sans_bolditalic_39, &kFont_sans_bolditalic_46, &kFont_sans_bolditalic_54},
+        {&kFont_sans_regular_20, &kFont_sans_regular_24, &kFont_sans_regular_28, &kFont_sans_regular_33, &kFont_sans_regular_39, &kFont_sans_regular_46, &kFont_sans_regular_54, &kFont_sans_regular_64},
+        {&kFont_sans_bold_20, &kFont_sans_bold_24, &kFont_sans_bold_28, &kFont_sans_bold_33, &kFont_sans_bold_39, &kFont_sans_bold_46, &kFont_sans_bold_54, &kFont_sans_bold_64},
+        {&kFont_sans_italic_20, &kFont_sans_italic_24, &kFont_sans_italic_28, &kFont_sans_italic_33, &kFont_sans_italic_39, &kFont_sans_italic_46, &kFont_sans_italic_54, &kFont_sans_italic_64},
+        {&kFont_sans_bolditalic_20, &kFont_sans_bolditalic_24, &kFont_sans_bolditalic_28, &kFont_sans_bolditalic_33, &kFont_sans_bolditalic_39, &kFont_sans_bolditalic_46, &kFont_sans_bolditalic_54, &kFont_sans_bolditalic_64},
     },
 };
 inline constexpr int kNumUiSizes = 2;
@@ -94,5 +103,5 @@ inline const Font* const kUiFonts[kNumFamilies][kNumUiSizes] = {
     {&kFont_ui_20, &kFont_ui_24},
     {&kFont_sans_ui_20, &kFont_sans_ui_24},
 };
-inline const Font* const kMonoFonts[kNumBodySizes] = {&kFont_mono_20, &kFont_mono_24, &kFont_mono_28, &kFont_mono_33, &kFont_mono_39};
+inline const Font* const kMonoFonts[kNumBodySizes] = {&kFont_mono_20, &kFont_mono_24, &kFont_mono_28, &kFont_mono_33, &kFont_mono_39, &kFont_mono_46};
 }  // namespace xcore

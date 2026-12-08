@@ -72,7 +72,7 @@ class Parser {
  public:
   explicit Parser(const TextBuffer& buffer) : buf_(buffer) {}
 
-  // Body size (0 = XS .. 4 = XL); headings step up from it.
+  // Body size (0 = XS .. 5 = XXL); headings step up from it.
   void setSize(int sizeIndex);
   int size() const { return sizeIndex_; }
 

@@ -1178,6 +1178,78 @@ bool Editor::tryMarkdownRule() {
   return true;
 }
 
+bool Editor::tryClockMacro(char ch) {
+  if (!clockFn_) return false;
+  const bool wantTime = (ch == 'e' || ch == 'E');
+  if (!wantTime && ch != 'y' && ch != 'Y') return false;
+  const char* prefix = wantTime ? "@tim" : "@toda";
+  const size_t prefixLen = wantTime ? 4 : 5;
+
+  const size_t ps = paraStart(cursor_);
+  auto isEscaped = [&](size_t pos) {
+    size_t k = pos;
+    size_t bs = 0;
+    while (k > ps && buf_.at(k - 1) == '\\') {
+      --k;
+      ++bs;
+    }
+    return (bs & 1u) != 0;
+  };
+  {
+    size_t ticks = 0;
+    for (size_t k = ps; k < cursor_; ++k) {
+      if (buf_.at(k) == '`' && !isEscaped(k)) ++ticks;
+    }
+    if ((styleAt(cursor_) & rt::kCode) != 0 || (ticks & 1u) != 0) return false;
+  }
+
+  size_t pos = cursor_;
+  for (size_t idx = prefixLen; idx > 0; --idx) {
+    while (pos > ps && rt::isStyleCode(buf_.at(pos - 1))) --pos;
+    if (pos <= ps) return false;
+    char c = buf_.at(pos - 1);
+    if (rt::isKindCode(c)) return false;
+    if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+    if (c != prefix[idx - 1]) return false;
+    --pos;
+  }
+
+  const size_t atPos = pos;
+  if (isEscaped(atPos)) return false;
+
+  size_t prev = atPos;
+  while (prev > ps && rt::isStyleCode(buf_.at(prev - 1))) --prev;
+  if (prev > ps && !rt::isKindCode(buf_.at(prev - 1))) {
+    const char bc = buf_.at(prev - 1);
+    if (isAsciiAlnum(bc) || bc == '.' || bc == '_' || bc == '-' || bc == '+' || bc == '@') return false;
+  }
+
+  const std::string repl = clockFn_(wantTime, clockCtx_);
+  if (repl.empty()) return false;
+
+  const uint8_t targetStyle = styleAt(atPos);
+  const uint8_t afterStyle = styleAt(cursor_);
+  const size_t removed = cursor_ - atPos;
+  const size_t extra = (afterStyle != targetStyle && cursor_ < buf_.size() && buf_.at(cursor_) != '\n') ? 1 : 0;
+  if (buf_.size() + repl.size() + extra > buf_.capacity() + removed) return false;
+
+  UndoScope undoScope(*this, UndoKind::Other);
+  bufErase(atPos, removed);
+  if (!bufInsert(atPos, repl.data(), repl.size())) return false;
+  const size_t end = atPos + repl.size();
+  if (end < buf_.size() && buf_.at(end) != '\n' && styleAt(end) != afterStyle) {
+    const char code = rt::styleCode(afterStyle);
+    bufInsert(end, &code, 1);
+  }
+  cursor_ = anchor_ = end;
+  normalizePara(atPos);
+  cursor_ = anchor_ = canon(cursor_);
+  hasPending_ = false;
+  keepView_ = false;
+  afterEdit();
+  return true;
+}
+
 bool Editor::findInlineMarkdown(char ch, InlineMdMatch& out) const {
   const size_t ps = paraStart(cursor_);
   auto hasVisibleContent = [&](size_t a, size_t b) {
@@ -1357,6 +1429,7 @@ bool Editor::type(const char* text, size_t len) {
   if (live_ && len == 1 && !hasSelection()) {
     if (text[0] == ' ' && tryMarkdownBlock()) return true;
     if (text[0] == '-' && tryMarkdownRule()) return true;
+    if ((text[0] == 'y' || text[0] == 'Y' || text[0] == 'e' || text[0] == 'E') && tryClockMacro(text[0])) return true;
     if (text[0] == '*' || text[0] == '_' || text[0] == '>' || text[0] == '`') {
       InlineMdMatch m;
       if (findInlineMarkdown(text[0], m)) return applyInlineMarkdown(m);

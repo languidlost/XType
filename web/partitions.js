@@ -1,6 +1,7 @@
 // Pure-JS ESP32 partition-table inspection and flash-plan construction.
 // Mirrors scripts/flash_dual.sh and scripts/flash_app.sh so the Web Serial
-// flasher preserves X4 settings (NVS) and blocks unsafe layouts or bad images.
+// flasher preserves X3, X4 v1 (USB-C), X4 v2 ("Classic"), and X4 Pro settings (NVS)
+// and blocks unsafe layouts or bad images.
 
 export const APP_SLOT_BYTES = 0x640000;
 export const X3_STOCK_SLOT_BYTES = 0x770000;
@@ -137,7 +138,7 @@ export function classifyLayout(parsed) {
   ) {
     return {
       id: "stock_x4pro",
-      label: "Stock Xteink X4 Pro layout (0x7E0000 slots)",
+      label: 'Stock Xteink X4 v2 ("Classic") / X4 Pro layout (0x7E0000 slots)',
       nvsSize,
       nvsPreserved5Pages,
       canUpdateXtypeOnly: false,

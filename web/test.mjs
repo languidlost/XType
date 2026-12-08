@@ -277,11 +277,17 @@ test("validateAppImage & buildFlashPlan enforce safety rules", () => {
   assert.equal(resetPlan[0].data.length, 0x2000);
 });
 
-test("manifest.json entries exist and match SHA-256 and image headers for x3, x4, and x4pro", () => {
+test("manifest.json entries exist and match SHA-256 and image headers for x3, x4, x4c, and x4pro", () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(FIRMWARE_DIR, "manifest.json"), "utf8"));
-  for (const devId of ["x3", "x4", "x4pro"]) {
+  assert.match(manifest.version || "", /^v\d{4}\.\d{2}\.\d{2}$/, "missing top-level calver version");
+  assert.match(manifest.updatedDate || "", /^\d{4}-\d{2}-\d{2}$/, "missing top-level updatedDate");
+  for (const devId of ["x3", "x4", "x4c", "x4pro"]) {
     const dev = manifest.devices[devId];
     assert.ok(dev, `missing device ${devId}`);
+    assert.ok(dev.version && dev.version.length > 0, `${devId} missing version`);
+    assert.match(dev.updatedDate || "", /^\d{4}-\d{2}-\d{2}$/, `${devId} missing updatedDate`);
+    assert.ok(dev.crosspointVersion && dev.crosspointVersion.length > 0, `${devId} missing crosspointVersion`);
+    assert.match(dev.crosspointUpdatedDate || "", /^\d{4}-\d{2}-\d{2}$/, `${devId} missing crosspointUpdatedDate`);
     for (const reqKey of ["bootloader", "partitions_standalone", "partitions_dual", "xtype", "crosspoint"]) {
       assert.ok(dev.files[reqKey], `${devId} missing ${reqKey}`);
     }
@@ -291,6 +297,9 @@ test("manifest.json entries exist and match SHA-256 and image headers for x3, x4
       assert.equal(data.length, info.size, `${devId}.${key} size mismatch`);
       const sha = crypto.createHash("sha256").update(data).digest("hex");
       assert.equal(sha, info.sha256, `${devId}.${key} sha256 mismatch`);
+      assert.ok(info.version && info.version.length > 0, `${devId}.${key} missing version`);
+      assert.match(info.updatedDate || "", /^\d{4}-\d{2}-\d{2}$/, `${devId}.${key} missing updatedDate`);
+      assert.ok(info.updatedAt && info.updatedAt.length > 0, `${devId}.${key} missing updatedAt`);
       if (key === "bootloader") validateBootloaderImage(data);
       if (key === "xtype" || key === "crosspoint") validateAppImage(data, APP_SLOT_BYTES, `${devId}.${key}`);
     }
@@ -299,6 +308,14 @@ test("manifest.json entries exist and match SHA-256 and image headers for x3, x4
 
 test("index.html direct-download .bin links exist and match manifest.json", () => {
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+  assert.ok(html.includes("Xteink X4 v1 (USB-C)"), "missing Xteink X4 v1 (USB-C) label in web/index.html");
+  assert.ok(html.includes('Xteink X4 v2 ("Classic")'), 'missing Xteink X4 v2 ("Classic") label in web/index.html');
+  assert.ok(html.includes("Beta. Not device tested."), "missing Beta. Not device tested. badge in web/index.html");
+  assert.ok(html.includes('id="tab-x4c"'), "missing #tab-x4c device tab in web/index.html");
+  assert.ok(html.includes('id="emu-tab-x4c"'), "missing #emu-tab-x4c emulator tab in web/index.html");
+  for (const id of ["tab-ver-x3", "tab-ver-x4", "tab-ver-x4c", "tab-ver-x4pro", "emu-ver-x3", "emu-ver-x4", "emu-ver-x4c", "emu-ver-x4pro", "dual-versions", "standalone-versions"]) {
+    assert.ok(html.includes(`id="${id}"`), `missing #${id} version element in web/index.html`);
+  }
   const startIdx = html.search(/<details\b[^>]*id="direct-downloads"[^>]*>/);
   assert.ok(startIdx >= 0, "missing #direct-downloads accordion in web/index.html");
   const openTagMatch = /<details\b[^>]*id="direct-downloads"[^>]*>/.exec(html.slice(startIdx));
@@ -314,7 +331,7 @@ test("index.html direct-download .bin links exist and match manifest.json", () =
   for (const m of sectionHtml.matchAll(hrefRe)) {
     hrefs.push(m[1]);
   }
-  assert.ok(hrefs.length >= 10, `expected at least 10 .bin download links, got ${hrefs.length}`);
+  assert.ok(hrefs.length >= 13, `expected at least 13 .bin download links, got ${hrefs.length}`);
 
   for (const relPath of hrefs) {
     const full = path.join(__dirname, relPath);
@@ -324,7 +341,7 @@ test("index.html direct-download .bin links exist and match manifest.json", () =
 
   const cardRe = /<article\b[^>]*data-dl-device="([^"]+)"[^>]*data-dl-key="([^"]+)"[^>]*>[\s\S]*?<\/article>/g;
   const cards = [...sectionHtml.matchAll(cardRe)];
-  assert.ok(cards.length >= 10, `expected at least 10 download cards with manifest keys, got ${cards.length}`);
+  assert.ok(cards.length >= 13, `expected at least 13 download cards with manifest keys, got ${cards.length}`);
 
   for (const m of cards) {
     const devId = m[1];

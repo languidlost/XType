@@ -1873,9 +1873,9 @@ void show(Refresh mode) {
                       largestFreeBlock() > windowBytes + 4096;
   if (window) {
     g_display.displayWindow(static_cast<uint16_t>(dirty.c0 * 8), static_cast<uint16_t>(dirty.r0),
-                            static_cast<uint16_t>(cols * 8), static_cast<uint16_t>(rows), uc);
+                            static_cast<uint16_t>(cols * 8), static_cast<uint16_t>(rows), turnOff);
   } else {
-    g_display.displayBuffer(EInkDisplay::FAST_REFRESH, uc);
+    g_display.displayBuffer(EInkDisplay::FAST_REFRESH, turnOff);
   }
   epdAfterSdkRefresh();
   syncShadow(fb);

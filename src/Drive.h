@@ -39,6 +39,11 @@ Result sync(Ui& ui, const char* wifiSsid = nullptr);
 // has the next sync rename that file instead of uploading a second copy.
 void noteRenamed(const std::string& from, const std::string& to);
 
+// Call after a note is deleted on the card: drops its local sync manifest entry
+// (leaving any file in Google Drive untouched) so a future note with the same
+// name will not overwrite that Drive file.
+void noteDeleted(const std::string& name);
+
 // Disconnects from Google Drive: forgets the sign-in and which Drive folder and
 // files the notes went to. The next sync shows the QR code again, and whichever
 // Google account signs in then gets a copy of every note. Files already in the

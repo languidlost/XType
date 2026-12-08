@@ -1,27 +1,54 @@
 #!/bin/sh
-# Makes XType the only firmware on the X4, started directly at power-on and on
-# every wake, with no Launcher in between.
+# Makes XType the only firmware on the Xteink X3, X4 v1 (USB-C), X4 v2 ("Classic"),
+# or X4 Pro, started directly at power-on and on every wake, with no Launcher or
+# second app in between.
 #
-# It writes the stock bootloader, a partition table with a single app
-# (partitions_standalone.csv) and dist/XType.bin. This REPLACES Launcher-X4 and
-# whatever app Launcher had installed. To go back, flash Launcher-X4 again.
+# It writes the bootloader, a partition table with a single app
+# (partitions_standalone.csv) and the XType binary. This REPLACES Launcher-X4 or
+# whatever firmware was installed. To go back, re-flash Dual Boot or stock.
 #
 # Left alone: the SD card (notes, settings, config.json) and the chip's settings
 # storage, which keeps its place in the new table (keyboard pairing, Wi-Fi
 # passwords, Google sign-in).
 #
-# Usage: scripts/flash_standalone.sh --replace-launcher [serial-port]
+# Usage: scripts/flash_standalone.sh [--x3|--x4c|--x4pro] --replace-launcher [serial-port]
 set -eu
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PY="$ROOT/.tools/venv/bin/python"
+CHIP="esp32c3"
 BIN="$ROOT/dist/XType.bin"
 BOOT="$ROOT/.pio/build/x4/bootloader.bin"
+DEVICE_NAME="Xteink X4 v1 (USB-C)"
 CSV="$ROOT/partitions_standalone.csv"
 GEN="$HOME/.platformio/packages/framework-arduinoespressif32/tools/gen_esp32part.py"
 
+case "${1:-}" in
+  --x3)
+    CHIP="esp32c3"
+    BIN="$ROOT/dist/XType-x3.bin"
+    BOOT="$ROOT/.pio/build/x3/bootloader.bin"
+    DEVICE_NAME="Xteink X3"
+    shift
+    ;;
+  --x4c)
+    CHIP="esp32s3"
+    BIN="$ROOT/dist/XType-x4c.bin"
+    BOOT="$ROOT/.pio/build/x4c/bootloader.bin"
+    DEVICE_NAME='Xteink X4 v2 ("Classic")'
+    shift
+    ;;
+  --x4pro)
+    CHIP="esp32s3"
+    BIN="$ROOT/dist/XType-x4pro.bin"
+    BOOT="$ROOT/.pio/build/x4pro/bootloader.bin"
+    DEVICE_NAME="Xteink X4 Pro"
+    shift
+    ;;
+esac
+
 if [ "${1:-}" != "--replace-launcher" ]; then
-  echo "This replaces Launcher-X4 (and the app installed through it) with XType alone." >&2
-  echo "If that is what you want: scripts/flash_standalone.sh --replace-launcher [serial-port]" >&2
+  echo "This replaces the existing firmware on the $DEVICE_NAME with XType alone." >&2
+  echo "If that is what you want: scripts/flash_standalone.sh [--x3|--x4c|--x4pro] --replace-launcher [serial-port]" >&2
   exit 1
 fi
 shift
@@ -35,7 +62,7 @@ PORT="${1:-}"
 if [ -z "$PORT" ]; then
   PORT="$(ls /dev/cu.usbmodem* 2>/dev/null | head -1 || true)"
 fi
-[ -n "$PORT" ] || { echo "No USB serial port found. Plug in the X4 (and wake it), or pass the port." >&2; exit 1; }
+[ -n "$PORT" ] || { echo "No USB serial port found. Plug in the $DEVICE_NAME (and wake it), or pass the port." >&2; exit 1; }
 
 ESPTOOL="$PY -m esptool"
 $PY -c "import esptool" 2>/dev/null || ESPTOOL="$PY $HOME/.platformio/packages/tool-esptoolpy/esptool.py"
@@ -63,5 +90,5 @@ else:
 PYEOF
 
 # shellcheck disable=SC2086
-$ESPTOOL --chip esp32c3 --port "$PORT" --baud 921600 write-flash 0x0 "$BOOT" 0x8000 "$TABLE" 0x10000 "$BIN"
-echo "Done. The X4 restarts into XType."
+$ESPTOOL --chip "$CHIP" --port "$PORT" --baud 921600 write-flash 0x0 "$BOOT" 0x8000 "$TABLE" 0x10000 "$BIN"
+echo "Done. The $DEVICE_NAME restarts into XType."

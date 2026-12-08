@@ -2,7 +2,7 @@
 # Clones CrossPoint Reader at the tested commit, applies switch-to-xtype.patch,
 # builds its release image(s) and copies them into dist/.
 #
-# Usage: crosspoint/build.sh [--target x4|x4pro|all] [checkout-dir]
+# Usage: crosspoint/build.sh [--target x4|x4c|x4pro|all] [checkout-dir]
 set -eu
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -17,8 +17,8 @@ if [ "${1:-}" = "--target" ]; then
   shift 2
 fi
 case "$TARGET" in
-  x4|x4pro|all) ;;
-  *) echo "Unknown target: $TARGET (expected x4, x4pro or all)" >&2; exit 1 ;;
+  x4|x4c|x4pro|all) ;;
+  *) echo "Unknown target: $TARGET (expected x4, x4c, x4pro or all)" >&2; exit 1 ;;
 esac
 
 CACHE="$ROOT/.cache"
@@ -101,6 +101,9 @@ PYEOF
 
 if [ "$TARGET" = "x4" ] || [ "$TARGET" = "all" ]; then
   build_one "gh_release" "CrossPoint-XType.bin"
+fi
+if [ "$TARGET" = "x4c" ] || [ "$TARGET" = "all" ]; then
+  build_one "x4c-gh_release" "CrossPoint-XType-x4c.bin"
 fi
 if [ "$TARGET" = "x4pro" ] || [ "$TARGET" = "all" ]; then
   build_one "x4pro-gh_release" "CrossPoint-XType-x4pro.bin"

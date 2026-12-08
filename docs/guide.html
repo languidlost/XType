@@ -8,7 +8,7 @@
         size: letter;
         margin: 0.62in 0.72in 0.72in;
         @bottom-left {
-          content: "XType — Xteink X3, X4 & X4 Pro Writing Firmware";
+          content: "XType — Xteink X3, X4 v1 (USB-C), X4 v2 (\"Classic\") & X4 Pro";
           font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
           font-size: 8.5pt;
           color: #66645d;
@@ -314,15 +314,15 @@
       <div class="cover-badge">User &amp; Engineering Manual</div>
       <h1>XType</h1>
       <p class="lead">
-        Distraction-free writing firmware for the Xteink X3, X4, and X4 Pro — defaulting to Landscape
-        for comfortable wide-line typing, fast custom e-paper refreshes, and seamless dual-booting
-        alongside CrossPoint Reader.
+        Distraction-free writing firmware for the Xteink X3, X4 v1 (USB-C), X4 v2 ("Classic"), and X4 Pro —
+        defaulting to Landscape for comfortable wide-line typing, fast custom e-paper refreshes, and seamless
+        dual-booting alongside CrossPoint Reader.
       </p>
 
       <div class="cover-grid">
         <div class="cover-box">
           <div class="k">Hardware Targets</div>
-          <div class="v">Xteink X3 &amp; X4 (ESP32-C3, verified)<br />Xteink X4 Pro (ESP32-S3, verified)</div>
+          <div class="v">X3 &amp; X4 v1 (USB-C) (C3, verified)<br />X4 Pro (S3, verified) · X4 v2 ("Classic") (S3, Beta)</div>
         </div>
         <div class="cover-box">
           <div class="k">Multi-Slot Boot</div>
@@ -350,7 +350,7 @@
           <div>
             <strong>Part 2 — How XType Was Built</strong>
             <ul>
-              <li>Hardware constraints, X3 &amp; X4 Pro</li>
+              <li>Hardware constraints, X3, X4 v2 &amp; X4 Pro</li>
               <li>Portable C++ core vs. firmware HAL</li>
               <li>SSD1677, UC8253 &amp; UC8179 waveforms</li>
               <li>Idle deep sleep, power &amp; BLE guard</li>
@@ -362,7 +362,7 @@
             <ul>
               <li>16 MB two-slot flash layout</li>
               <li>Switching back and forth on-device</li>
-              <li>X3, X4 &amp; X4 Pro dual-boot support</li>
+              <li>X3, X4 v1, X4 v2 &amp; X4 Pro dual-boot</li>
               <li>Shared NVS, UI themes &amp; updates</li>
               <li>USB recovery back to XType</li>
             </ul>
@@ -373,11 +373,11 @@
       <div class="screens-grid">
         <div class="screen-card">
           <img src="{{IMG_MENU}}" alt="XType Home Screen in Landscape" />
-          <span>Home &amp; recent notes (X4, Landscape)</span>
+          <span>Home &amp; recent notes (X4 v1 (USB-C), Landscape)</span>
         </div>
         <div class="screen-card">
-          <img src="{{IMG_NOTE}}" alt="Rich Text note view on X4 in Landscape" />
-          <span>Writing &amp; Rich Text layout (X4, Landscape)</span>
+          <img src="{{IMG_NOTE}}" alt="Rich Text note view on X4 v1 (USB-C) in Landscape" />
+          <span>Writing &amp; Rich Text layout (X4 v1 (USB-C), Landscape)</span>
         </div>
         <div class="screen-card">
           <img src="{{IMG_SELECT}}" alt="Highlighted text on the X4 Pro in Landscape" />
@@ -397,10 +397,10 @@
 
       <h3>1. Installing via the Web Flasher (or Trying the Browser Emulator)</h3>
       <ol>
-        <li>Open the XType Web Flasher (<code>https://xtype.aboutrussell.com/</code>) in desktop <strong>Chrome</strong>, <strong>Edge</strong>, <strong>Brave</strong>, or <strong>Opera</strong>. You can also switch to the <strong>Try emulator</strong> tab (<code>#emulator</code>) to test the real X3, X4, and X4 Pro firmware compiled to WebAssembly right in your browser.</li>
-        <li>Select your device: <strong>Xteink X3</strong> (ESP32-C3, 792&times;528), <strong>Xteink X4</strong> (ESP32-C3, 800&times;480), or <strong>Xteink X4 Pro</strong> (ESP32-S3 — expand <em>More tools</em> and run <strong>Download 16 MB Backup</strong> before your first flash; recommended on X3 too).</li>
+        <li>Open the XType Web Flasher (<code>https://xtype.aboutrussell.com/</code>) in desktop <strong>Chrome</strong>, <strong>Edge</strong>, <strong>Brave</strong>, or <strong>Opera</strong>. You can also switch to the <strong>Try emulator</strong> tab (<code>#emulator</code>) to test the real X3, X4 v1 (USB-C), X4 v2 ("Classic"), and X4 Pro firmware compiled to WebAssembly right in your browser.</li>
+        <li>Select your device: <strong>Xteink X3</strong> (ESP32-C3, 792&times;528), <strong>Xteink X4 v1 (USB-C)</strong> (ESP32-C3, 800&times;480), <strong>Xteink X4 v2 ("Classic")</strong> (ESP32-S3, Beta — not device tested), or <strong>Xteink X4 Pro</strong> (ESP32-S3 — expand <em>More tools</em> and run <strong>Download 16 MB Backup</strong> before flashing an X3, X4 v2 ("Classic"), or X4 Pro for the first time).</li>
         <li>Pick either <strong>Dual Boot: XType + CrossPoint</strong> (recommended) or <strong>XType Only</strong>.</li>
-        <li>Connect the device over USB-C, wake it (hold power ~1 s if asleep), click <strong>Connect via USB</strong>, verify the detected chip &amp; layout, and click <strong>Flash</strong>. Wait for all regions to verify MD5 checksums and restart. For manual <code>esptool</code> or Launcher-X4 SD installs, download individual images under <strong>Direct download bin files</strong> (<code>#direct-downloads</code>) on the flasher page.</li>
+        <li>Connect the device over USB (USB-C, or magnetic pogo adapter on X4 v2 ("Classic")), wake it (hold power ~1 s if asleep), click <strong>Connect via USB</strong>, verify the detected chip &amp; layout, and click <strong>Flash</strong>. Wait for all regions to verify MD5 checksums and restart. For manual <code>esptool</code> or Launcher-X4 SD installs (X4 v1 only), download individual images under <strong>Direct download bin files</strong> (<code>#direct-downloads</code>) on the flasher page.</li>
       </ol>
 
       <h3>2. Home Screen, Pairing a Keyboard &amp; Device Buttons</h3>
@@ -409,9 +409,9 @@
       </p>
       <ul>
         <li><strong>Pair once</strong>: Select <strong>Keyboard &rarr; Pair a new keyboard</strong>, put your keyboard into pairing mode, and select it from the list. Afterwards it reconnects automatically on boot and wake. On X4 Pro, BLE stays powered down until at least one keyboard is paired to maximize battery life.</li>
-        <li><strong>On Xteink X3 &amp; X4</strong>: In Landscape, icon boxes (<code>▲</code>, <code>▼</code>, <code>✓</code>, <code>↩</code>) align along the right edge beside the front buttons, and both the front and side rocker keys rotate automatically with the screen orientation.</li>
+        <li><strong>On Xteink X3, X4 v1 (USB-C) &amp; X4 v2 ("Classic")</strong>: In Landscape, icon boxes (<code>▲</code>, <code>▼</code>, <code>✓</code>, <code>↩</code>) align along the right edge beside the front buttons, and both the front and side rocker keys rotate automatically with the screen orientation.</li>
         <li><strong>On Xteink X4 Pro</strong>: Tap any row directly, tap the square <strong>&larr;</strong> Back button beside inner-menu titles, or tap <span style="white-space: nowrap;"><code>&lt;</code> / <code>&gt;</code></span> to turn list pages. When no Bluetooth keyboard is connected inside a note, a <strong>Keyboard not connected</strong> pill in the top bar opens pairing directly. Menus also work from a keyboard on all devices (Up/Down move, Enter/Right selects, Esc/Left goes back).</li>
-        <li><strong>Unified settings layout (X3, X4 &amp; X4 Pro)</strong>: Across <strong>Keyboard</strong>, <strong>Wi-Fi</strong>, and <strong>Sync / Save</strong> on all three devices, the currently active keyboard, network, or Google Drive status sits with a checkmark in the upper-right header. <strong>Sync / Save</strong> features a rounded Google Drive logo <strong>Sync now</strong> card showing <code>Last synced</code> and a 3rd <code>Wi-Fi</code> row for the active network (highlighted with CrossPoint's 25% stipple fill when selected), followed by Switch / Forget / Disconnect rows separated by hairline rules.</li>
+        <li><strong>Unified settings layout (X3, X4 v1, X4 v2 &amp; X4 Pro)</strong>: Across <strong>Keyboard</strong>, <strong>Wi-Fi</strong>, and <strong>Sync / Save</strong> on all devices, the currently active keyboard, network, or Google Drive status sits with a checkmark in the upper-right header. <strong>Sync / Save</strong> features a rounded Google Drive logo <strong>Sync now</strong> card showing <code>Last synced</code> and a 3rd <code>Wi-Fi</code> row for the active network (highlighted with CrossPoint's 25% stipple fill when selected), followed by Switch / Forget / Disconnect rows separated by hairline rules.</li>
       </ul>
 
       <div class="screens-pair">
@@ -421,14 +421,14 @@
         </div>
         <div class="screen-card">
           <img src="{{IMG_KEYBOARD}}" alt="Keyboard pairing menu in Landscape" />
-          <span>Keyboard menu: header checkmark, switch, pair, or forget (X3, X4 &amp; X4 Pro)</span>
+          <span>Keyboard menu: header checkmark, switch, pair, or forget (all models)</span>
         </div>
       </div>
 
       <h3>3. Writing, On-Screen Keyboard, Formatting &amp; Half-Page Scrolling</h3>
       <ul>
-        <li><strong>Formatting by key command or live Markdown</strong>: Format with shortcuts or type Markdown live — notes always render immediately in one Rich Text view. <code>Cmd</code> and <code>Ctrl</code> work identically across multi-OS BLE keyboards (including keyboards whose <code>⌘ / Alt</code> key emits HID <code>Alt</code>): hold <code>Cmd</code> or <code>Ctrl</code> and press <code>B</code>, <code>I</code>, or <code>U</code> for bold, italic, and underline (with top-bar <code>B</code>/<code>I</code>/<code>U</code> badges when active), or add <code>Shift</code> + <code>1</code>/<code>2</code>/<code>3</code> (headings), <code>7</code> (numbered list), or <code>8</code> (bullets). Or type Markdown live: <code># </code>/<code>## </code>/<code>### </code> (H1–H3), <code>**bold**</code>, <code>*italic*</code>/<code>_italic_</code>, <code>***both***</code>, <code>__underline__</code>/<code>&lt;u&gt;underline&lt;/u&gt;</code>, <code>&gt; </code> (blockquote with 3 px bar), <code>`code`</code> (JetBrains Mono + stipple pill), <code>1. </code>/<code>2) </code> (ordered list), <code>- </code>/<code>* </code>/<code>+ </code> (bullet list), and <code>---</code> (horizontal rule). Escaped, mid-line, or incomplete marks stay literal, and <code>Cmd/Ctrl+Z</code> restores the raw characters.</li>
-        <li><strong>Highlighting &amp; X4 Pro gestures</strong>: Hold <code>Shift</code> and move with the arrows on a keyboard, or on X4 Pro tap to place the cursor, double-tap to highlight a word, triple-tap a paragraph, press-hold-and-drag to highlight a stretch, and swipe up/down/left/right to scroll half a page. A selection bar appears along the bottom (key-command strip on X4; tappable formatting &amp; Copy/Cut/Delete/Paste buttons on X4 Pro).</li>
+        <li><strong>Formatting by key command or live Markdown</strong>: Format with shortcuts or type Markdown live — notes always render immediately in one Rich Text view. <code>Cmd</code> and <code>Ctrl</code> work identically across multi-OS BLE keyboards (including keyboards whose <code>⌘ / Alt</code> key emits HID <code>Alt</code>): hold <code>Cmd</code> or <code>Ctrl</code> and press <code>B</code>, <code>I</code>, or <code>U</code> for bold, italic, and underline (with top-bar <code>B</code>/<code>I</code>/<code>U</code> badges when active), or add <code>Shift</code> + <code>1</code>/<code>2</code>/<code>3</code> (headings), <code>7</code> (numbered list), or <code>8</code> (bullets). Or type Markdown live: <code># </code>/<code>## </code>/<code>### </code> (H1–H3), <code>**bold**</code>, <code>*italic*</code>/<code>_italic_</code>, <code>***both***</code>, <code>__underline__</code>/<code>&lt;u&gt;underline&lt;/u&gt;</code>, <code>&gt; </code> (blockquote with 3 px bar), <code>`code`</code> (JetBrains Mono + stipple pill), <code>1. </code>/<code>2) </code> (ordered list), <code>- </code>/<code>* </code>/<code>+ </code> (bullet list), and <code>---</code> (horizontal rule). Typing <code>@today</code> or <code>@time</code> expands live to <code>MMM DD, YYYY</code> or <code>HH:MM AM/PM</code> in your configured <strong>Time zone</strong> once synced. Escaped, mid-line, or incomplete marks stay literal, and <code>Cmd/Ctrl+Z</code> restores the raw characters.</li>
+        <li><strong>Highlighting &amp; X4 Pro gestures</strong>: Hold <code>Shift</code> and move with the arrows on a keyboard, or on X4 Pro tap to place the cursor, double-tap to highlight a word, triple-tap a paragraph, press-hold-and-drag to highlight a stretch, and swipe up/down/left/right to scroll half a page. A selection bar appears along the bottom (key-command strip on X3 / X4 v1 (USB-C) / X4 v2 ("Classic"); tappable formatting &amp; Copy/Cut/Delete/Paste buttons on X4 Pro).</li>
         <li><strong>On-screen keyboard (X4 Pro)</strong>: Tap the top-bar keyboard icon inside any note or text prompt to toggle the full-ASCII 4-row touch keyboard (letters, <code>123</code> numbers, and <code>#+=</code> symbols), usable without a Bluetooth keyboard in any orientation.</li>
         <li><strong>Rich Text &amp; half-page paging</strong>: Notes save automatically as <code>.rtf</code> in <code>/XType/notes</code> (readable in Word, Pages, Google Docs, and TextEdit). Page keys (<code>PgUp</code>/<code>PgDn</code>, side buttons, front Up/Down buttons in a note, or X4 Pro swipes and <code>&lt;</code> / <code>&gt;</code>) scroll by half a screen (<code>Page 1</code>, <code>Page 1-1/2</code>, <code>Page 2</code>) so context never jumps away.</li>
       </ul>
@@ -439,8 +439,8 @@
           <span>X4 Pro: on-screen touch keyboard in Landscape</span>
         </div>
         <div class="screen-card">
-          <img src="{{IMG_LIVE}}" alt="X4 selection bar in Landscape" />
-          <span>X4: highlighted selection &amp; bottom key-command strip</span>
+          <img src="{{IMG_LIVE}}" alt="X4 v1 (USB-C) selection bar in Landscape" />
+          <span>X4 v1 (USB-C): highlighted selection &amp; bottom key-command strip</span>
         </div>
       </div>
 
@@ -454,19 +454,19 @@
           </tr>
         </thead>
         <tbody>
-          <tr><td><code>Esc</code> / Back / Short or Long Home</td><td>X4: Home menu · X4 Pro: short Home toggles Note settings, long Home goes straight to Home</td><td><code>Cmd/Ctrl+B</code> / <code>I</code> / <code>U</code> · <code>**b**</code> / <code>*i*</code> / <code>__u__</code> / <code>`code`</code></td><td>Bold, italic, underline, inline monospace code</td></tr>
+          <tr><td><code>Esc</code> / Back / Short or Long Home</td><td>X3 / X4 v1 / X4 v2: Home menu · X4 Pro: short Home toggles Note settings, long Home goes straight to Home</td><td><code>Cmd/Ctrl+B</code> / <code>I</code> / <code>U</code> · <code>**b**</code> / <code>*i*</code> / <code>__u__</code> / <code>`code`</code></td><td>Bold, italic, underline, inline monospace code</td></tr>
           <tr><td><code>Shift</code> + arrows, Home, End, PgUp/PgDn · <code>Cmd/Ctrl+A</code></td><td>Highlight text · highlight the whole note</td><td><code>Cmd/Ctrl+Shift+1</code> / <code>2</code> / <code>3</code> · <code># </code> / <code>## </code> / <code>### </code></td><td>Headings (H1–H3)</td></tr>
           <tr><td><code>Cmd/Ctrl+C</code> / <code>X</code> / <code>V</code></td><td>Copy, cut, paste (formatting included)</td><td><code>Cmd/Ctrl+Shift+7</code> / <code>8</code> · <code>1. </code> / <code>- </code> / <code>&gt; </code> / <code>---</code></td><td>Numbered &amp; bullet lists, blockquote, horizontal rule</td></tr>
-          <tr><td><code>Cmd/Ctrl+,</code> / OK / Short Home (X4 Pro)</td><td>Note settings (saved &amp; synced stats, Save / Sync, Rename, Go home)</td><td><code>Enter</code> in a list or blockquote</td><td>Next item / line; on an empty item, exits to plain text</td></tr>
+          <tr><td><code>Cmd/Ctrl+,</code> / OK / Short Home (X4 Pro)</td><td>Note settings (saved &amp; synced stats, Save / Sync, Rename, Delete note, Go home)</td><td><code>Enter</code> in a list or blockquote</td><td>Next item / line; on an empty item, exits to plain text</td></tr>
           <tr><td><code>Cmd/Ctrl+S</code> · <code>Cmd/Ctrl+=</code> / <code>-</code></td><td>Save immediately (also auto-saves) · larger / smaller text</td><td><code>Shift</code> + arrows, then a format key</td><td>Formats the highlighted text</td></tr>
           <tr><td><code>Cmd/Ctrl+Z</code> / <code>Shift+Z</code> · <code>Cmd/Ctrl+F</code></td><td>Undo / redo · toggle full-screen mode (hide/show top bar)</td><td><code>Backspace</code> at start of block</td><td>Returns heading, list, quote, or rule to plain text</td></tr>
-          <tr><td><code>Cmd/Ctrl+H</code> · <code>Cmd/Ctrl+L</code> / Tap Power</td><td>Hide/show cursor (arrows peek while hidden) · clean refresh</td><td><code>Cmd/Ctrl+Z</code> after live Markdown</td><td>Restores raw Markdown delimiter characters</td></tr>
+          <tr><td><code>Cmd/Ctrl+H</code> · <code>Cmd/Ctrl+R</code> / <code>L</code> / Power · <code>Cmd/Ctrl+O</code></td><td>Hide/show cursor · clean refresh · rotate orientation 90&deg;</td><td><code>Cmd/Ctrl+Z</code> after live Markdown</td><td>Restores raw Markdown delimiter characters</td></tr>
         </tbody>
       </table>
 
       <h3>4. Creating Notes, Note Settings, Display Settings &amp; Backlight</h3>
       <p>
-        Choosing <strong>New note</strong> prompts for a name (leave blank for <em>Untitled N</em>). Inside any open note, press <code>Cmd/Ctrl+,</code>, press <strong>OK</strong> (X4), or short-press capacitive <strong>Home</strong> (X4 Pro) to open <strong>Note settings</strong> for word counts, saved/synced timestamps, one-tap <strong>Save / Sync</strong>, <strong>Rename</strong>, and <strong>Backlight</strong>. Under <strong>Settings</strong> on the Home menu, switch between <strong>Literata</strong> (Serif) and <strong>Atkinson Hyperlegible</strong> (Sans), adjust sizes <strong>XS–XL</strong>, rotate orientations (defaulting to <strong>Landscape</strong>, cycling through Portrait, Landscape, and their flipped modes), or pick your <strong>Time zone</strong> (23 global zones). On X4 Pro, swipe down from the top edge, tap the side Light key, or open <strong>Backlight</strong> in a menu to dial brightness and warm/cool frontlight balance.
+        Choosing <strong>New note</strong> prompts for a name (leave blank for <em>Untitled N</em>). Inside any open note, press <code>Cmd/Ctrl+,</code>, press <strong>OK</strong> (X3 / X4 v1 (USB-C) / X4 v2 ("Classic")), or short-press capacitive <strong>Home</strong> (X4 Pro) to open <strong>Note settings</strong> for word counts, saved/synced timestamps, one-tap <strong>Save / Sync</strong>, <strong>Rename</strong>, <strong>Delete note</strong> (which removes the note from the device while leaving any already-synced copy in Google Drive intact), and <strong>Backlight</strong>. Under <strong>Settings</strong> on the Home menu, switch between <strong>Literata</strong> (Serif) and <strong>Atkinson Hyperlegible</strong> (Sans), adjust sizes <strong>XS–XXL</strong>, rotate orientations (defaulting to <strong>Landscape</strong>, cycling through Portrait, Landscape, and their flipped modes), or pick your <strong>Time zone</strong> (23 global zones). On X4 Pro, swipe down from the top edge, tap the side Light key, or open <strong>Backlight</strong> in a menu to dial brightness and warm/cool frontlight balance.
       </p>
 
       <div class="screens-pair">
@@ -476,7 +476,7 @@
         </div>
         <div class="screen-card">
           <img src="{{IMG_SETTINGS}}" alt="XType Settings screen defaulting to Landscape" />
-          <span>Settings: Serif/Sans, XS–XL, Landscape default, Time zone</span>
+          <span>Settings: Serif/Sans, XS–XXL, Landscape default, Time zone</span>
         </div>
       </div>
 
@@ -542,7 +542,7 @@
           <polygon points="345,100 355,100 350,107" fill="#111111" />
 
           <rect x="8" y="107" width="684" height="70" fill="#ffffff" stroke="#111111" stroke-width="1.5" />
-          <text x="20" y="125" font-size="11" font-weight="700" fill="#111111">src/ + FreeInk SDK — Device Layer (ESP32-C3 X3 &amp; X4, ESP32-S3 X4 Pro &amp; Emscripten WASM)</text>
+          <text x="20" y="125" font-size="11" font-weight="700" fill="#111111">src/ + FreeInk SDK — Device Layer (ESP32-C3 X3 &amp; X4 v1, ESP32-S3 X4 v2 ("Classic") &amp; X4 Pro, WASM)</text>
           <rect x="20" y="135" width="152" height="32" fill="#f7f6f1" stroke="#111111" stroke-width="1" />
           <text x="96" y="150" text-anchor="middle" font-size="9.5" font-weight="600">Hw.cpp (EPD &amp; Power)</text>
           <text x="96" y="161" text-anchor="middle" font-size="8" fill="#55544d">Quick LUTs · 80/20 MHz · OTA</text>
@@ -567,22 +567,22 @@
         Every editing rule, formatting and Rich Text edge case, word-wrap calculation, glyph rasterizer, and half-page scroll step
         lives inside <code>lib/xcore</code> with zero Arduino or FreeRTOS headers. This enables running over 7.4 million
         automated checks under Clang's AddressSanitizer and UndefinedBehaviorSanitizer in seconds via
-        <code>tests/host/run.sh</code>, headless PNG screen rendering via <code>tests/host/render.sh</code>, and compiling the exact firmware UI (<code>src/App.cpp</code> + <code>lib/xcore</code>) into WebAssembly with Emscripten (<code>emu/EmuPlatform.cpp</code>) so the website runs an interactive, faithful Landscape X3, X4 &amp; X4 Pro emulator.
+        <code>tests/host/run.sh</code>, headless PNG screen rendering via <code>tests/host/render.sh</code>, and compiling the exact firmware UI (<code>src/App.cpp</code> + <code>lib/xcore</code>) into WebAssembly with Emscripten (<code>emu/EmuPlatform.cpp</code>) so the website runs an interactive, faithful Landscape X3, X4 v1 (USB-C), X4 v2 ("Classic") &amp; X4 Pro emulator.
       </p>
 
       <h3>2. Custom Quick Waveforms, Idle Deep Sleep &amp; Active Power Saving</h3>
       <ul>
         <li>
           <strong>Direct SSD1677, UC8253 &amp; UC8179 typing waveforms (<code>src/Hw.cpp</code>)</strong>: Instead of slow
-          whole-screen SDK partial passes (~430 ms on X4, ~670–810 ms on X4 Pro) plus ~85 ms rail power-cycling,
+          whole-screen SDK partial passes (~430 ms on X4 v1, ~670–810 ms on X4 Pro) plus ~85 ms rail power-cycling,
           XType hashes framebuffer rows and byte columns to locate the exact dirty rectangle, uploads only that window
-          to controller RAM (using byte-blitted glyph drawing, word-wise <code>rehash()</code>, and instant FreeRTOS input wakeups), and drives short custom LUTs: <strong>X4 (SSD1677)</strong> runs 4 frames at 50 Hz (~86 ms warm, zero per-keystroke background blink), <strong>X3 (UC8253, 792&times;528)</strong> sends narrow partial windows at 16 MHz SPI and runs <code>DRF</code> inside <code>PTIN</code> at max PLL <code>0x0F</code> (11 frames, ~89 ms warm), and <strong>X4 Pro (UC8179)</strong> runs 12 short frames (~97 ms measured).
+          to controller RAM (using byte-blitted glyph drawing, word-wise <code>rehash()</code>, and instant FreeRTOS input wakeups), and drives short custom LUTs: <strong>X4 v1 (USB-C) (SSD1677)</strong> runs 4 frames at 50 Hz (~86 ms warm, zero per-keystroke background blink), <strong>X3 (UC8253, 792&times;528)</strong> sends narrow partial windows at 16 MHz SPI and runs <code>DRF</code> inside <code>PTIN</code> at max PLL <code>0x0F</code> (11 frames, ~89 ms warm), and <strong>X4 Pro (UC8179)</strong> runs 12 short frames (~97 ms measured). On <strong>X4 v2 ("Classic")</strong> (Beta — not device tested), <code>SSD1677</code>/<code>UC8179</code> panel batches use these custom quick waveforms while <code>UC8279</code> batches fall back to SDK partial updates.
         </li>
         <li>
-          <strong>Anti-greying, idle deep sleep &amp; split refresh policy</strong>: On X3, X4 &amp; X4 Pro, analog rails stay warm for <strong>1.5 s</strong> while typing or moving in menus. On X4 (SSD1677), <code>TypeHold</code> fires at 200 Hz (trailing 10 ms hold) every 8th quick update so sustained typing stays clean without keystroke blinking, <code>Settle</code> runs at 600 ms (40 ms), and <strong>Deep Sleep Mode 2 (<code>0x10 = 0x03</code>)</strong> engages after <strong>2.5 s</strong> idle so bright desk light never greys or speckles a static page (waking cleanly in ~296 ms quick / ~378 ms page, while <code>0xFC</code>/<code>0x3C</code> factory partials reload internal temperature, ~499 ms). On X3 (UC8253), <code>TypeHold</code> (5 frames, resetting <code>PTL</code> to the full panel inside <code>PTIN</code>, ~153 ms) runs every 16th update, <code>Settle</code> runs inside <code>PTIN</code> at 600 ms, and <code>POF</code> at max PLL (~21 ms) + full-window reset drop the rails after 1.5 s (~127 ms PON). Paired-keyboard reconnect status stays on <code>Searching…</code> to eliminate spurious idle menu redraws; transitions &gt;8 KB use factory partial waveforms, and full clean refreshes run on Power, <code>Cmd/Ctrl+L</code>, message/sleep screens, and every 250 quick updates.
+          <strong>Anti-greying, idle deep sleep &amp; split refresh policy</strong>: On X3, X4 v1 (USB-C), X4 v2 ("Classic") (SSD1677/UC8179), &amp; X4 Pro, analog rails stay warm for <strong>1.5 s</strong> while typing or moving in menus. On SSD1677 (X4 v1 (USB-C)), <code>TypeHold</code> fires at 200 Hz (trailing 10 ms hold) every 8th quick update so sustained typing stays clean without keystroke blinking, <code>Settle</code> runs at 600 ms (40 ms), and <strong>Deep Sleep Mode 2 (<code>0x10 = 0x03</code>)</strong> engages after <strong>2.5 s</strong> idle so bright desk light never greys or speckles a static page (waking cleanly in ~296 ms quick / ~378 ms page, while <code>0xFC</code>/<code>0x3C</code> factory partials reload internal temperature, ~499 ms). On X3 (UC8253), <code>TypeHold</code> (5 frames, resetting <code>PTL</code> to the full panel inside <code>PTIN</code>, ~153 ms) runs every 16th update, <code>Settle</code> runs inside <code>PTIN</code> at 600 ms, and <code>POF</code> at max PLL (~21 ms) + full-window reset drop the rails after 1.5 s (~127 ms PON). Paired-keyboard reconnect status stays on <code>Searching…</code> to eliminate spurious idle menu redraws; transitions &gt;8 KB use factory partial waveforms, and full clean refreshes run on Power, <code>Cmd/Ctrl+R</code>, <code>Cmd/Ctrl+L</code>, message/sleep screens, and every 250 quick updates.
         </li>
         <li>
-          <strong>ISR <code>BUSY</code> wait, adaptive clock scaling &amp; radio trim</strong>: While waiting on refreshes or after 3 s of input inactivity, XType waits on a GPIO interrupt (falling-edge on X4, rising-edge on X3) or 1–2 ms poll (X4 Pro) and steps the CPU down to <strong>20 MHz</strong> (or <strong>80 MHz</strong> when BLE, frontlight PWM, or active USB CDC needs APB), trims BLE TX power to <code>0 dBm</code>, and gates the X3 SD rail on <code>GPIO13</code> alongside the <code>BQ27220</code> gauge.
+          <strong>ISR <code>BUSY</code> wait, adaptive clock scaling &amp; radio trim</strong>: While waiting on refreshes or after 3 s of input inactivity, XType waits on a GPIO interrupt (falling-edge on X4 v1, rising-edge on X3) or 1–2 ms poll (X4 v2 / X4 Pro) and steps the CPU down to <strong>20 MHz</strong> (or <strong>80 MHz</strong> when BLE, frontlight PWM, or active USB CDC needs APB), trims BLE TX power to <code>0 dBm</code>, and gates the X3 SD rail on <code>GPIO13</code> alongside the <code>BQ27220</code> gauge.
         </li>
         <li>
           <strong>Zero-wait USB serial logging</strong>: Arduino's USB-CDC <code>Serial</code> blocks up to 2 seconds per
@@ -609,17 +609,15 @@
         <li>
           <strong>Verified SD saves</strong>: Every autosave or manual save writes to a temporary file, flushes, reads back
           and verifies contents before replacing the note, and refuses sleep or firmware switching if a save fails. On the
-          X4's shared SPI bus, SdFat is built with CrossPoint's three cache-safety patches.
+          X4 v1 (USB-C)'s shared SPI bus, SdFat is built with CrossPoint's three cache-safety patches.
         </li>
       </ul>
 
-      <h3>4. Xteink X4 Pro Port &amp; On-Screen Keyboard</h3>
+      <h3>4. Xteink X4 Pro &amp; X4 v2 ("Classic") ESP32-S3 Ports</h3>
       <p>
-        The <code>[env:x4pro]</code> ESP32-S3 target reuses the same <code>lib/xcore</code> UI alongside native 1-bit
-        SDMMC storage (<code>GPIO41/42/40</code> + <code>GPIO5</code>), <code>BoardConfig::holdPowerRails()</code>
-        (GT911 capacitive touch), CW2017 battery gauge, UC8179 direct quick typing waveforms, capacitive Home
-        short/long-press navigation, and an orientation-aware full-ASCII on-screen keyboard (<code>TouchKeyboard</code>)
-        verified on physical X4 Pro hardware.
+        The <code>[env:x4pro]</code> and <code>[env:x4c]</code> ESP32-S3 targets reuse the same <code>lib/xcore</code> UI alongside native 1-bit
+        SDMMC storage and 256 KB PSRAM undo buffers: <strong>X4 Pro</strong> (verified on hardware) adds GT911 capacitive touch, dual warm/cool frontlight,
+        and an orientation-aware full-ASCII on-screen keyboard (<code>TouchKeyboard</code>); <strong>X4 v2 ("Classic")</strong> (Beta — not device tested) uses FreeInk SDK's <code>XTEINK_X4_CLASSIC</code> buttons-only profile (2 side keys + 4 front bottom keys, CW2017 gauge, BM8563 RTC, and runtime <code>SSD1677</code>/<code>UC8179</code>/<code>UC8279</code> detection).
       </p>
 
       <!-- =========================================================== PART 3 -->
@@ -720,10 +718,10 @@
       </div>
 
       <div class="callout">
-        <strong>Xteink X3, X4 &amp; X4 Pro Unified Dual Boot</strong><br />
-        All three devices use the same two-way <strong>Dual Boot: XType + CrossPoint</strong> flow (shared
-        <code>partitions_dual.csv</code> on X3 and X4; <code>0x640000</code> slots on X4 Pro). Expand
-        <em>More tools &rarr; Download 16 MB Backup</em> before flashing an X3 or X4 Pro for the first time so you
+        <strong>Xteink X3, X4 v1 (USB-C), X4 v2 ("Classic") &amp; X4 Pro Unified Dual Boot</strong><br />
+        All four devices use the same two-way <strong>Dual Boot: XType + CrossPoint</strong> flow (shared
+        <code>partitions_dual.csv</code> with <code>0x640000</code> app slots). Expand
+        <em>More tools &rarr; Download 16 MB Backup</em> before flashing an X3, X4 v2 ("Classic"), or X4 Pro for the first time so you
         can restore stock firmware anytime. Legacy two-slot stock X3 installs (<code>ota_1</code> at
         <code>0x780000</code>) also remain supported by <strong>Update XType Only</strong> and
         <strong>Force boot to XType</strong>.
@@ -732,15 +730,15 @@
       <h3>3. Updating or Recovering Over USB</h3>
       <ul>
         <li>
-          <strong>Force boot back to XType</strong>: Connect your X3, X4, or X4 Pro in the Web Flasher, open
+          <strong>Force boot back to XType</strong>: Connect your X3, X4 v1 (USB-C), X4 v2 ("Classic"), or X4 Pro in the Web Flasher, open
           <em>More tools</em>, and click <strong>Force boot to XType</strong> — or run
-          <code>scripts/flash_app.sh --start-xtype</code> (pass <code>--bin dist/XType-x3.bin</code> on X3). This
+          <code>scripts/flash_app.sh --start-xtype</code> (pass <code>--bin dist/XType-x3.bin</code>, <code>--bin dist/XType-x4c.bin</code>, or <code>--bin dist/XType-x4pro.bin</code> as needed). This
           selects XType's slot cleanly without touching your notes, CrossPoint/stock firmware, or saved NVS settings.
         </li>
         <li>
           <strong>Fast XType-only updates</strong>: Choose <strong>Update XType only</strong> in the Web Flasher (or
           <code>scripts/flash_app.sh</code>), or flash Dual Boot from the command line with
-          <code>scripts/flash_dual.sh [--x3] --replace-firmware dist/CrossPoint-XType.bin</code>.
+          <code>scripts/flash_dual.sh [--x3|--x4c|--x4pro] --replace-firmware &lt;CrossPoint-image.bin&gt;</code>.
         </li>
       </ul>
     </section>

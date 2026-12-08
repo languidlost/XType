@@ -22,11 +22,12 @@
 # stock X3 two-slot, writes the next ota_1 boot record into the inactive
 # otadata sector while keeping stock intact in ota_0 as fallback).
 #
-# Usage: scripts/flash_app.sh [--bin <path>] [--start-xtype] [serial-port]
+# Usage: scripts/flash_app.sh [--bin <path>] [--chip <esp32c3|esp32s3>] [--start-xtype] [serial-port]
 set -eu
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PY="$ROOT/.tools/venv/bin/python"
 BIN="$ROOT/dist/XType.bin"
+CHIP=""
 START_XTYPE=0
 
 while [ $# -gt 0 ]; do
@@ -34,6 +35,11 @@ while [ $# -gt 0 ]; do
     --bin)
       [ $# -ge 2 ] || { echo "--bin requires a path." >&2; exit 1; }
       BIN="$2"
+      shift 2
+      ;;
+    --chip)
+      [ $# -ge 2 ] || { echo "--chip requires esp32c3 or esp32s3." >&2; exit 1; }
+      CHIP="$2"
       shift 2
       ;;
     --start-xtype)
@@ -46,13 +52,20 @@ while [ $# -gt 0 ]; do
   esac
 done
 
+if [ -z "$CHIP" ]; then
+  case "$BIN" in
+    *x4pro*|*x4c*) CHIP="esp32s3" ;;
+    *) CHIP="esp32c3" ;;
+  esac
+fi
+
 [ -f "$BIN" ] || { echo "No $BIN. Build first: .tools/venv/bin/pio run" >&2; exit 1; }
 
 PORT="${1:-}"
 if [ -z "$PORT" ]; then
   PORT="$(ls /dev/cu.usbmodem* 2>/dev/null | head -1 || true)"
 fi
-[ -n "$PORT" ] || { echo "No USB serial port found. Plug in the X4 (and wake it), or pass the port." >&2; exit 1; }
+[ -n "$PORT" ] || { echo "No USB serial port found. Plug in the device (and wake it), or pass the port." >&2; exit 1; }
 
 ESPTOOL="$PY -m esptool"
 $PY -c "import esptool" 2>/dev/null || ESPTOOL="$PY $HOME/.platformio/packages/tool-esptoolpy/esptool.py"
@@ -65,7 +78,7 @@ OTADATA_PLAN="$(mktemp)"
 trap 'rm -f "$TABLE" "$OFFSET_FILE" "$OTADATA_CUR" "$OTADATA_NEW" "$OTADATA_PLAN"' EXIT
 echo "Reading the partition table from $PORT ..."
 # shellcheck disable=SC2086
-$ESPTOOL --chip esp32c3 --port "$PORT" --after no-reset read-flash 0x8000 0xC00 "$TABLE" >/dev/null
+$ESPTOOL --chip "$CHIP" --port "$PORT" --after no-reset read-flash 0x8000 0xC00 "$TABLE" >/dev/null
 
 "$PY" - "$TABLE" "$BIN" "$OFFSET_FILE" <<'PYEOF'
 import os, struct, sys
@@ -118,13 +131,13 @@ if [ "$START_XTYPE" = 1 ]; then
       ;;
     ota0)
       # shellcheck disable=SC2086
-      $ESPTOOL --chip esp32c3 --port "$PORT" --after no-reset erase-region 0xE000 0x2000
+      $ESPTOOL --chip "$CHIP" --port "$PORT" --after no-reset erase-region 0xE000 0x2000
       # shellcheck disable=SC2086
-      $ESPTOOL --chip esp32c3 --port "$PORT" --baud 921600 write-flash "$APP_OFFSET" "$BIN"
+      $ESPTOOL --chip "$CHIP" --port "$PORT" --baud 921600 write-flash "$APP_OFFSET" "$BIN"
       ;;
     ota1)
       # shellcheck disable=SC2086
-      $ESPTOOL --chip esp32c3 --port "$PORT" --after no-reset read-flash 0xE000 0x2000 "$OTADATA_CUR" >/dev/null
+      $ESPTOOL --chip "$CHIP" --port "$PORT" --after no-reset read-flash 0xE000 0x2000 "$OTADATA_CUR" >/dev/null
       "$PY" - "$OTADATA_CUR" "$OTADATA_NEW" "$OTADATA_PLAN" <<'PYEOF'
 import struct, sys, zlib
 
@@ -161,19 +174,19 @@ PYEOF
       if [ "$OTADATA_ADDR" = "skip" ]; then
         echo "otadata already selects ota_1."
         # shellcheck disable=SC2086
-        $ESPTOOL --chip esp32c3 --port "$PORT" --baud 921600 write-flash "$APP_OFFSET" "$BIN"
+        $ESPTOOL --chip "$CHIP" --port "$PORT" --baud 921600 write-flash "$APP_OFFSET" "$BIN"
       else
         # Write app first while still in bootloader so any failure leaves stock active.
         # shellcheck disable=SC2086
-        $ESPTOOL --chip esp32c3 --port "$PORT" --baud 921600 --after no-reset write-flash "$APP_OFFSET" "$BIN"
+        $ESPTOOL --chip "$CHIP" --port "$PORT" --baud 921600 --after no-reset write-flash "$APP_OFFSET" "$BIN"
         echo "Selecting ota_1 in otadata at $OTADATA_ADDR (seq=$OTADATA_SEQ, crc=$OTADATA_CRC) ..."
         # shellcheck disable=SC2086
-        $ESPTOOL --chip esp32c3 --port "$PORT" --baud 921600 write-flash "$OTADATA_ADDR" "$OTADATA_NEW"
+        $ESPTOOL --chip "$CHIP" --port "$PORT" --baud 921600 write-flash "$OTADATA_ADDR" "$OTADATA_NEW"
       fi
       ;;
   esac
 else
   # shellcheck disable=SC2086
-  $ESPTOOL --chip esp32c3 --port "$PORT" --baud 921600 write-flash "$APP_OFFSET" "$BIN"
+  $ESPTOOL --chip "$CHIP" --port "$PORT" --baud 921600 write-flash "$APP_OFFSET" "$BIN"
 fi
 echo "Done. The device restarts (under Launcher, XType starts after its splash screen)."

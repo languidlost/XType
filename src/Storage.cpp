@@ -18,6 +18,7 @@
 #include <functional>
 
 #include "xcore/Font.h"
+#include "xcore/FontData.h"
 #include "xcore/RichText.h"
 #include "xcore/Rtf.h"
 #include "xcore/Util.h"
@@ -423,6 +424,30 @@ std::string formatWhen(uint32_t when, bool compact) {
   return buf;
 }
 
+std::string formatDate(uint32_t when) {
+  if (when == 0) return {};
+  const time_t t = static_cast<time_t>(when);
+  struct tm tm {};
+  localtime_r(&t, &tm);
+  static const char* const kMonths[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                                        "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+  char buf[32];
+  snprintf(buf, sizeof(buf), "%s %02d, %04d", kMonths[tm.tm_mon], tm.tm_mday, tm.tm_year + 1900);
+  return buf;
+}
+
+std::string formatTime12(uint32_t when) {
+  if (when == 0) return {};
+  const time_t t = static_cast<time_t>(when);
+  struct tm tm {};
+  localtime_r(&t, &tm);
+  const int hour12 = tm.tm_hour % 12 == 0 ? 12 : tm.tm_hour % 12;
+  const char* ampm = tm.tm_hour < 12 ? "AM" : "PM";
+  char buf[16];
+  snprintf(buf, sizeof(buf), "%02d:%02d %s", hour12, tm.tm_min, ampm);
+  return buf;
+}
+
 // --- Per-note facts -----------------------------------------------------------------
 
 std::vector<NoteInfo> noteInfos(const std::vector<std::string>& names) {
@@ -480,6 +505,17 @@ bool renameNote(const std::string& from, const std::string& to) {
     if (old.isNull()) return false;
     notes[to.c_str()].set(old);
     notes.remove(from.c_str());
+    return true;
+  });
+  return true;
+}
+
+bool deleteNote(const std::string& name) {
+  const std::string path = notePath(name);
+  if (SdMan.exists(path.c_str()) && !SdMan.remove(path.c_str())) return false;
+  updateIndex([&](JsonObject notes) {
+    if (notes[name.c_str()].isNull()) return false;
+    notes.remove(name.c_str());
     return true;
   });
   return true;
@@ -690,7 +726,7 @@ Settings loadSettings() {
   f.close();
   if (err) return s;
   const int font = doc["fontSize"] | s.fontSize;
-  if (font >= 0 && font <= 4) s.fontSize = font;
+  if (font >= 0 && font < xcore::kNumBodySizes) s.fontSize = font;
   const int family = doc["fontFamily"] | 0;
   if (family >= 0 && family < xcore::fontFamilyCount()) s.fontFamily = family;
   const int orient = doc["orientation"] | static_cast<int>(s.orientation);

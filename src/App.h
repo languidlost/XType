@@ -41,6 +41,7 @@ class App : private drive::Ui {
   // Details of the open note, and renaming it. Returns true to exit to Home screen.
   bool noteSettings();
   void renameNote();
+  bool deleteNote();
   void bluetoothMenu();
   void bluetoothPair();
   void bluetoothSwitch(const std::string& addr, const std::string& name);
@@ -67,7 +68,8 @@ class App : private drive::Ui {
   // orientations, with an optional line of instruction.
   void drawControls(const char* back, const char* ok, bool upDown, const char* note);
   // Shows a confirmation menu with Cancel default; returns true only if confirmed.
-  bool confirmAction(const std::string& title, const char* actionLabel, const char* note);
+  bool confirmAction(const std::string& title, const char* actionLabel, const char* note,
+                     const std::string& body = {});
   // Shows a message and waits for any key.
   void message(const char* title, const char* body);
   // Shows a message without waiting (progress during blocking work). Uses a
@@ -92,6 +94,7 @@ class App : private drive::Ui {
   // viewOnly: only the height in view changed (the selection bar came or
   // went); the view stays where it is if the cursor is still in it.
   void applyLayout(bool viewOnly = false);
+  void rotateOrientation();
   // Free the note's memory for radio-heavy work, and bring it back afterwards.
   void suspendNote();
   void resumeNote();

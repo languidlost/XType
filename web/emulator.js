@@ -1,4 +1,4 @@
-// Interactive WASM firmware emulator controller for Xteink X3, X4 & X4 Pro.
+// Interactive WASM firmware emulator controller for Xteink X3, X4 v1 (USB-C), X4 v2 ("Classic") & X4 Pro.
 // Lazy-loads ./emu/xtype_emu_*.js when the #emulator tab opens and caches each
 // compiled WebAssembly.Module so switching devices is instant.
 
@@ -62,6 +62,7 @@ const emu = {
 const EMU_ARTIFACTS = {
   x3: { js: "./emu/xtype_emu_x3.js", wasm: "./emu/xtype_emu_x3.wasm", panelW: 792, panelH: 528 },
   x4: { js: "./emu/xtype_emu.js", wasm: "./emu/xtype_emu.wasm", panelW: 800, panelH: 480 },
+  x4c: { js: "./emu/xtype_emu.js", wasm: "./emu/xtype_emu.wasm", panelW: 800, panelH: 480 },
   x4pro: { js: "./emu/xtype_emu_x4pro.js", wasm: "./emu/xtype_emu_x4pro.wasm", panelW: 800, panelH: 480 },
 };
 
@@ -138,14 +139,18 @@ function swapSideUpDown() {
 
 function updateDeviceChrome() {
   const isX3 = emu.device === "x3";
+  const isX4 = emu.device === "x4";
+  const isX4c = emu.device === "x4c";
   const isPro = emu.device === "x4pro";
   const isLandscape = emu.orientation === 1 || emu.orientation === 3;
   const orientName = ORIENT_NAMES[emu.orientation] || "landscape";
 
   $("emu-tab-x3").classList.toggle("selected", isX3);
   $("emu-tab-x3").setAttribute("aria-selected", String(isX3));
-  $("emu-tab-x4").classList.toggle("selected", emu.device === "x4");
-  $("emu-tab-x4").setAttribute("aria-selected", String(emu.device === "x4"));
+  $("emu-tab-x4").classList.toggle("selected", isX4);
+  $("emu-tab-x4").setAttribute("aria-selected", String(isX4));
+  $("emu-tab-x4c").classList.toggle("selected", isX4c);
+  $("emu-tab-x4c").setAttribute("aria-selected", String(isX4c));
   $("emu-tab-x4pro").classList.toggle("selected", isPro);
   $("emu-tab-x4pro").setAttribute("aria-selected", String(isPro));
 
@@ -215,7 +220,14 @@ function updateStateUI(st) {
   $("emu-note-indicator").textContent = noteLabel;
 
   const pill = $("emu-status-pill");
-  const devName = emu.device === "x4pro" ? "X4 Pro" : emu.device === "x3" ? "X3" : "X4";
+  const devName =
+    emu.device === "x4pro"
+      ? "X4 Pro"
+      : emu.device === "x4c"
+        ? 'X4 v2 ("Classic")'
+        : emu.device === "x3"
+          ? "X3"
+          : "X4 v1";
   if (st.powerState === "sleeping") {
     pill.textContent = `${devName} · Sleeping`;
   } else if (st.powerState === "launcher") {
@@ -865,14 +877,14 @@ function onKeyDown(e) {
   if (ctrl) {
     const c = mapCtrlChar(e);
     // Keep standard browser navigation/dev shortcuts intact unless inside focused canvas.
-    if (["r", "t", "w", "n", "q"].includes(c) || (shift && ["i", "j", "c"].includes(c))) {
+    if (["t", "w", "n", "q"].includes(c) || (shift && ["i", "j", "c"].includes(c))) {
       return;
     }
-    if (c === "l" && activeEl !== $("emu-screen-wrap")) {
+    if ((c === "l" || c === "r") && activeEl !== $("emu-screen-wrap")) {
       return;
     }
     const allowedCtrl = [
-      "b", "i", "u", "f", "h", "l", "s", "z", "a", "c", "x", "v", ",", "=", "-", "1", "2", "3", "7", "8",
+      "b", "i", "u", "f", "h", "l", "o", "r", "s", "z", "a", "c", "x", "v", ",", "=", "-", "1", "2", "3", "7", "8",
     ];
     if (allowedCtrl.includes(c)) {
       e.preventDefault();
@@ -969,6 +981,10 @@ function initEmulatorUI() {
   });
   $("emu-tab-x4").addEventListener("click", () => {
     if (emu.device !== "x4" || emu.bridge?.aborted) bootDevice("x4");
+    $("emu-screen-wrap")?.focus({ preventScroll: true });
+  });
+  $("emu-tab-x4c").addEventListener("click", () => {
+    if (emu.device !== "x4c" || emu.bridge?.aborted) bootDevice("x4c");
     $("emu-screen-wrap")?.focus({ preventScroll: true });
   });
   $("emu-tab-x4pro").addEventListener("click", () => {

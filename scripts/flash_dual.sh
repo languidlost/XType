@@ -1,10 +1,11 @@
 #!/bin/sh
-# Puts XType and CrossPoint Reader on the X4 side by side. XType's menu gets
-# "Switch to CrossPoint", CrossPoint's home screen "Switch to XType"; the device
-# keeps starting whichever was chosen last, across sleep and power-off.
+# Puts XType and CrossPoint Reader side by side on Xteink X3, X4 v1 (USB-C),
+# X4 v2 ("Classic"), or X4 Pro. XType's menu gets "Switch to CrossPoint",
+# CrossPoint's home screen "Switch to XType"; the device keeps starting whichever
+# was chosen last, across sleep and power-off.
 #
 # It writes the stock bootloader, a two-slot partition table
-# (partitions_dual.csv), dist/XType.bin into the first slot and the CrossPoint
+# (partitions_dual.csv), the XType binary into the first slot and the CrossPoint
 # image you give it into the second. This REPLACES whatever firmware is on the
 # device (Launcher-X4, stock CrossPoint, XType alone). The CrossPoint image has
 # to be the one built by crosspoint/build.sh: a stock CrossPoint has no "Switch
@@ -14,27 +15,45 @@
 # 0x9000 (XType's and CrossPoint's layouts): keyboard pairing, Wi-Fi passwords,
 # Google sign-in, CrossPoint's own settings.
 #
-# Usage: scripts/flash_dual.sh [--x3] --replace-firmware <crosspoint-firmware.bin> [serial-port]
+# Usage: scripts/flash_dual.sh [--x3|--x4c|--x4pro] --replace-firmware <crosspoint-firmware.bin> [serial-port]
 set -eu
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PY="$ROOT/.tools/venv/bin/python"
+CHIP="esp32c3"
 BIN="$ROOT/dist/XType.bin"
 BOOT="$ROOT/.pio/build/x4/bootloader.bin"
-DEVICE_NAME="X4"
+DEVICE_NAME="Xteink X4 v1 (USB-C)"
 CSV="$ROOT/partitions_dual.csv"
 GEN="$HOME/.platformio/packages/framework-arduinoespressif32/tools/gen_esp32part.py"
 
-if [ "${1:-}" = "--x3" ]; then
-  BIN="$ROOT/dist/XType-x3.bin"
-  BOOT="$ROOT/.pio/build/x3/bootloader.bin"
-  DEVICE_NAME="X3"
-  shift
-fi
+case "${1:-}" in
+  --x3)
+    CHIP="esp32c3"
+    BIN="$ROOT/dist/XType-x3.bin"
+    BOOT="$ROOT/.pio/build/x3/bootloader.bin"
+    DEVICE_NAME="Xteink X3"
+    shift
+    ;;
+  --x4c)
+    CHIP="esp32s3"
+    BIN="$ROOT/dist/XType-x4c.bin"
+    BOOT="$ROOT/.pio/build/x4c/bootloader.bin"
+    DEVICE_NAME='Xteink X4 v2 ("Classic")'
+    shift
+    ;;
+  --x4pro)
+    CHIP="esp32s3"
+    BIN="$ROOT/dist/XType-x4pro.bin"
+    BOOT="$ROOT/.pio/build/x4pro/bootloader.bin"
+    DEVICE_NAME="Xteink X4 Pro"
+    shift
+    ;;
+esac
 
 if [ "${1:-}" != "--replace-firmware" ] || [ -z "${2:-}" ]; then
   echo "This replaces the firmware on the $DEVICE_NAME with XType and CrossPoint side by side." >&2
   echo "If that is what you want:" >&2
-  echo "  scripts/flash_dual.sh [--x3] --replace-firmware <crosspoint-firmware.bin> [serial-port]" >&2
+  echo "  scripts/flash_dual.sh [--x3|--x4c|--x4pro] --replace-firmware <crosspoint-firmware.bin> [serial-port]" >&2
   echo "Build the CrossPoint image with crosspoint/build.sh first." >&2
   exit 1
 fi
@@ -64,7 +83,7 @@ trap 'rm -f "$TABLE" "$OLD" "$PLAN"' EXIT
 
 echo "Reading the partition table from $PORT ..."
 # shellcheck disable=SC2086
-$ESPTOOL --chip esp32c3 --port "$PORT" read-flash 0x8000 0xC00 "$OLD" >/dev/null
+$ESPTOOL --chip "$CHIP" --port "$PORT" read-flash 0x8000 0xC00 "$OLD" >/dev/null
 
 # Check both images against the table about to be written, and work out what to
 # blank. The boot record (otadata, 0xE000-0xFFFF) is always blanked, so the
@@ -111,8 +130,8 @@ ERASE="$(cat "$PLAN")"
 
 # Blank first: if this is interrupted, the old table is still in place.
 # shellcheck disable=SC2086
-$ESPTOOL --chip esp32c3 --port "$PORT" --after no-reset erase-region $ERASE
+$ESPTOOL --chip "$CHIP" --port "$PORT" --after no-reset erase-region $ERASE
 # shellcheck disable=SC2086
-$ESPTOOL --chip esp32c3 --port "$PORT" --baud 921600 write-flash \
+$ESPTOOL --chip "$CHIP" --port "$PORT" --baud 921600 write-flash \
   0x0 "$BOOT" 0x8000 "$TABLE" 0x10000 "$BIN" 0x650000 "$OTHER"
 echo "Done. The $DEVICE_NAME restarts into XType; its menu now ends with \"Switch to CrossPoint\"."

@@ -46,7 +46,7 @@ class Editor {
   // Plain: the text as typed, in one font, `rows` lines to a screen.
   void setLayout(const Font* font, int width, int rows);
   // Formatted: headings, bold, lists and the rest drawn as they read, in a text
-  // area `height` px tall. sizeIndex is the body size (0 = XS .. 4 = XL).
+  // area `height` px tall. sizeIndex is the body size (0 = XS .. 5 = XXL).
   void setLiveLayout(int sizeIndex, int width, int height);
   bool live() const { return live_; }
   const Font* font() const { return font_; }
@@ -83,6 +83,11 @@ class Editor {
   // and a line break carries the style and a list on to the new paragraph (on
   // an empty list item it ends the list instead).
   bool type(const char* text, size_t len);
+  using ClockTextFn = std::string (*)(bool wantTime, void* ctx);
+  void setClockProvider(ClockTextFn fn, void* ctx = nullptr) {
+    clockFn_ = fn;
+    clockCtx_ = ctx;
+  }
   // Text from selectedText(): inserted with its formatting.
   bool paste(const char* text, size_t len);
 
@@ -193,6 +198,7 @@ class Editor {
   };
   bool tryMarkdownBlock();
   bool tryMarkdownRule();
+  bool tryClockMacro(char ch);
   bool findInlineMarkdown(char ch, InlineMdMatch& out) const;
   bool applyInlineMarkdown(const InlineMdMatch& m);
   bool typeNewline();
@@ -265,6 +271,8 @@ class Editor {
   bool realign_ = false;   // top_ may be off the half-page grid (new layout, new text)
   bool viewMoved_ = false; // Page Up/Down moved the view; the next draw reports it as a scroll
   int preferredX_ = -1;  // remembered column for consecutive up/down moves
+  ClockTextFn clockFn_ = nullptr;
+  void* clockCtx_ = nullptr;
 };
 
 }  // namespace xcore

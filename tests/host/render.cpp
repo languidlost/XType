@@ -213,6 +213,7 @@ int main(int argc, char** argv) {
         note.addStat("Last synced", "61 words", "11/29/26 9:05 PM");
         note.add("Save / Sync", "");
         note.add("Rename");
+        note.add("Delete note");
         note.add("Go home", {}, false, {}, false, true);
         note.backFocused = true;
         c.clear();
@@ -289,6 +290,7 @@ int main(int argc, char** argv) {
         pnote.addStat("Last synced", "Not synced", " ");
         pnote.add("Save / Sync", "");
         pnote.add("Rename");
+        pnote.add("Delete note");
         pnote.add("Backlight", "Off");
         pnote.add("Go home", {}, false, {}, false, true);
         pnote.backFocused = true;

@@ -51,12 +51,12 @@ Branding page has a home page and privacy policy on a domain you own.
 
 1. **Clients** (or **Credentials**) > **Create client** (or **Create
    credentials > OAuth client ID**).
-2. Application type: **TVs and Limited Input devices**. Name: `XType X4`.
+2. Application type: **TVs and Limited Input devices**. Name: `XType`.
 3. **Create**, then copy the **Client ID** and **Client secret**.
 
 ## 4. Put them on the SD card
 
-Create the file `/XType/config.json` on the X4's SD card (the `XType` folder
+Create the file `/XType/config.json` on your device's SD card (the `XType` folder
 appears after the app has run once; create it yourself otherwise) with this
 content, using your two values:
 
@@ -71,12 +71,11 @@ content, using your two values:
 
 ## 5. First sync
 
-1. On the X4: **Wi-Fi**, pick your phone's hotspot (or home network), type the
-   password.
+1. On your Xteink device (X3, X4 v1 (USB-C), X4 v2 ("Classic"), or X4 Pro): open **Wi-Fi**, pick your phone's hotspot (or home network), and type the password.
 2. **Sync / Save**. A QR code and a code like `ABCD-EFGH` appear.
 3. Scan the QR code with your phone (it opens `google.com/device`), sign in,
    type the code, and approve.
-4. The X4 continues by itself and uploads your notes.
+4. The device continues by itself and uploads your notes.
 
 Later syncs upload only notes that changed, and skip steps 2 to 4 until the
 weekly sign-in expiry comes round.
@@ -105,13 +104,13 @@ folder. The files already in the first account's Drive are not touched.
 - Client ID and secret: `/XType/config.json` on the SD card. For this client
   type Google does not treat the secret as confidential, but keep the card
   private anyway.
-- The sign-in token and Wi-Fi passwords: in the X4's internal flash, not on the
+- The sign-in token and Wi-Fi passwords: in the device's internal flash, not on the
   card. To revoke the device's access, remove **XType** at
   <https://myaccount.google.com/connections>.
 
 ## Troubleshooting
 
-| Message on the X4 | Meaning |
+| Message on the device | Meaning |
 | --- | --- |
 | *Google Drive is not set up* | `/XType/config.json` is missing, is not valid JSON, or lacks one of the two values. |
 | *Google said: invalid_client* | The client ID or secret was copied incompletely, or the client is not of type "TVs and Limited Input devices". |

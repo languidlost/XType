@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>XType Web Flasher — Xteink X3, X4 &amp; X4 Pro</title>
+    <title>XType Web Flasher — Xteink X3, X4 v1 (USB-C), X4 v2 ("Classic") &amp; X4 Pro</title>
     <link rel="icon" href="./logo.png" />
     <link rel="stylesheet" href="./style.css" />
   </head>
@@ -14,7 +14,7 @@
           <div class="logo-mark" aria-hidden="true">XT</div>
           <div class="title-block">
             <h1>XType Flasher &amp; Emulator</h1>
-            <p class="subtitle">Try XType live in your browser or flash Xteink X3, X4 &amp; X4 Pro over USB.</p>
+            <p class="subtitle">Try XType live in your browser or flash Xteink X3, X4 v1 (USB-C), X4 v2 ("Classic") &amp; X4 Pro over USB.</p>
           </div>
         </div>
         <div class="topbar-meta">
@@ -32,7 +32,7 @@
           Flash firmware
         </button>
         <button type="button" class="site-tab" id="nav-emulator" role="tab" aria-selected="false">
-          Try emulator <span class="tab-pill">X3, X4 &amp; X4 Pro</span>
+          Try emulator <span class="tab-pill">X3, X4 v1, X4 v2 &amp; X4 Pro</span>
         </button>
       </nav>
 
@@ -56,13 +56,23 @@
               <span class="badge badge-ok">Verified on hardware</span>
             </div>
             <div class="tab-sub">ESP32-C3 · 16 MB · 792×528 · Buttons + BLE</div>
+            <div class="tab-version" id="tab-ver-x3">Loading version…</div>
           </button>
           <button type="button" class="device-tab selected" id="tab-x4" data-device="x4" role="tab" aria-selected="true">
             <div class="tab-title-row">
-              <span class="tab-name">Xteink X4</span>
+              <span class="tab-name">Xteink X4 v1 (USB-C)</span>
               <span class="badge badge-ok">Verified on hardware</span>
             </div>
             <div class="tab-sub">ESP32-C3 · 16 MB Flash · Buttons + BLE Keyboard</div>
+            <div class="tab-version" id="tab-ver-x4">Loading version…</div>
+          </button>
+          <button type="button" class="device-tab" id="tab-x4c" data-device="x4c" role="tab" aria-selected="false">
+            <div class="tab-title-row">
+              <span class="tab-name">Xteink X4 v2 ("Classic")</span>
+              <span class="badge badge-warn">Beta. Not device tested.</span>
+            </div>
+            <div class="tab-sub">ESP32-S3 · 16 MB Flash · Buttons + BLE · No Touch</div>
+            <div class="tab-version" id="tab-ver-x4c">Loading version…</div>
           </button>
           <button type="button" class="device-tab" id="tab-x4pro" data-device="x4pro" role="tab" aria-selected="false">
             <div class="tab-title-row">
@@ -70,6 +80,7 @@
               <span class="badge badge-ok">Verified on hardware</span>
             </div>
             <div class="tab-sub">ESP32-S3 · 16 MB Flash · Touch + BLE Keyboard</div>
+            <div class="tab-version" id="tab-ver-x4pro">Loading version…</div>
           </button>
         </div>
 
@@ -80,6 +91,16 @@
           <strong>Dual Boot: XType + CrossPoint</strong> installs XType (<code>ota_0</code>) alongside patched
           CrossPoint Reader (<code>ota_1</code>) with two-way switching from each app's main menu, while keeping
           SD card files, Wi-Fi networks, Bluetooth pairings, and NVS intact.
+        </div>
+
+        <div class="banner banner-warn hidden" id="x4c-notice">
+          <strong>Beta. Not device tested. — Xteink X4 v2 ("Classic") tip:</strong>
+          Built directly from FreeInk SDK's <code>XTEINK_X4_CLASSIC</code> board profile (ESP32-S3, buttons only, no
+          touchscreen or frontlight, supports both <strong>Dual Boot: XType + CrossPoint</strong> and <strong>XType
+          Only</strong>), and not yet verified on physical hardware. Before flashing for the first time, expand
+          <strong>More tools</strong> below and run <strong>Backup full flash (16 MB)</strong> so you can always restore
+          stock firmware. <code>SSD1677</code> and <code>UC8179</code> panel batches use XType's fast custom typing
+          waveforms, while <code>UC8279</code> units safely use the SDK partial refresh fallback until tuned on hardware.
         </div>
 
         <div class="banner hidden" id="x4pro-notice">
@@ -112,6 +133,7 @@
               <li>CrossPoint in-app OTA/SD updates are disabled so they cannot overwrite XType.</li>
               <li><strong>Switch to XType</strong> works in all CrossPoint UI themes (list home menus, Cover Grid's <code>XT</code> tab, and Settings).</li>
             </ul>
+            <div class="mode-versions" id="dual-versions">Loading versions…</div>
             <div class="mode-size" id="dual-size">Loading sizes…</div>
           </button>
 
@@ -129,6 +151,7 @@
               <li>Replaces Launcher-X4 or CrossPoint Reader if installed.</li>
               <li>You can switch to Dual Boot later by re-flashing here.</li>
             </ul>
+            <div class="mode-versions" id="standalone-versions">Loading version…</div>
             <div class="mode-size" id="standalone-size">Loading sizes…</div>
           </button>
         </div>
@@ -147,8 +170,8 @@
             <button type="button" class="btn-link" id="btn-connect-all">Port not listed? Show all serial ports</button>
           </div>
           <p class="help-hint">
-            Plug the device into your computer with a USB-C data cable. If it is asleep, hold the power button for about
-            1 second to wake it before clicking Connect.
+            Plug the device into your computer with a USB data cable (USB-C, or the magnetic pogo adapter on X4 v2 ("Classic")).
+            If it is asleep, hold the power button for about 1 second to wake it before clicking Connect.
           </p>
 
           <div class="device-info hidden" id="device-info">
@@ -215,7 +238,7 @@
             <div class="tool-item">
               <div class="tool-text">
                 <strong>Backup full flash (16 MB)</strong>
-                <span>Reads all 16 MB of flash over USB (takes ~2–3 minutes) and saves a full recovery <code>.bin</code> file. Recommended before flashing an X3 or X4 Pro for the first time.</span>
+                <span>Reads all 16 MB of flash over USB (takes ~2–3 minutes) and saves a full recovery <code>.bin</code> file. Recommended before flashing an X3, X4 v2 ("Classic"), or X4 Pro for the first time.</span>
               </div>
               <button type="button" class="btn" id="btn-backup" disabled>Download 16 MB Backup</button>
             </div>
@@ -253,7 +276,7 @@
       </details>
 
       <details class="accordion" id="direct-downloads">
-        <summary>Direct download bin files — X3, X4, X4 Pro, CrossPoint, Bootloaders &amp; Manual Guide</summary>
+        <summary>Direct download bin files — X3, X4 v1 (USB-C), X4 v2 ("Classic"), X4 Pro, CrossPoint, Bootloaders &amp; Manual Guide</summary>
         <div class="accordion-body">
           <div class="dl-toolbar">
             <p class="dl-intro">
@@ -268,7 +291,8 @@
         <div class="dl-filters" role="tablist" aria-label="Filter downloads by device">
           <button type="button" class="dl-filter-btn selected" data-dl-filter="all" role="tab" aria-selected="true">All devices</button>
           <button type="button" class="dl-filter-btn" data-dl-filter="x3" role="tab" aria-selected="false">Xteink X3</button>
-          <button type="button" class="dl-filter-btn" data-dl-filter="x4" role="tab" aria-selected="false">Xteink X4</button>
+          <button type="button" class="dl-filter-btn" data-dl-filter="x4" role="tab" aria-selected="false">Xteink X4 v1 (USB-C)</button>
+          <button type="button" class="dl-filter-btn" data-dl-filter="x4c" role="tab" aria-selected="false">Xteink X4 v2 ("Classic")</button>
           <button type="button" class="dl-filter-btn" data-dl-filter="x4pro" role="tab" aria-selected="false">Xteink X4 Pro</button>
         </div>
 
@@ -300,7 +324,7 @@
               <div class="dl-title-wrap">
                 <h4 class="dl-title"><code>XType.bin</code></h4>
                 <div class="dl-badges">
-                  <span class="badge badge-ok">Xteink X4</span>
+                  <span class="badge badge-ok">Xteink X4 v1 (USB-C)</span>
                   <span class="badge">ESP32-C3 · 800×480</span>
                   <span class="badge">Offset 0x10000 / 0x650000</span>
                 </div>
@@ -308,8 +332,29 @@
               <a class="btn btn-primary btn-sm" href="./firmware/x4/XType.bin" download="XType.bin">Download .bin</a>
             </div>
             <p class="dl-desc">
-              XType writing firmware built for the <strong>Xteink X4</strong> (<code>SSD1677</code> 800×480 display, physical buttons + BLE keyboard).
-              <strong>Without the Web Flasher</strong>, you have two ways to install it: (1) <strong>Launcher-X4 SD card install (no USB needed)</strong> — copy <code>XType.bin</code> onto your microSD card, wake the X4, press OK on Launcher, open <em>SD &rarr; XType.bin &rarr; Install</em>; or (2) <strong><code>esptool</code> over USB</strong> — write to <code>0x10000</code> to update an existing Dual Boot or Standalone X4, write to <code>0x650000</code> to update an existing Launcher-X4 slot, or pair with <code>bootloader-x4.bin</code> + <code>partitions_dual.bin</code> + <code>CrossPoint-XType.bin</code> for a full Dual Boot install.
+              XType writing firmware built for the <strong>Xteink X4 v1 (USB-C)</strong> (<code>SSD1677</code> 800×480 display, physical buttons + BLE keyboard).
+              <strong>Without the Web Flasher</strong>, you have two ways to install it: (1) <strong>Launcher-X4 SD card install (no USB needed)</strong> — copy <code>XType.bin</code> onto your microSD card, wake the X4 v1, press OK on Launcher, open <em>SD &rarr; XType.bin &rarr; Install</em>; or (2) <strong><code>esptool</code> over USB</strong> — write to <code>0x10000</code> to update an existing Dual Boot or Standalone X4 v1, write to <code>0x650000</code> to update an existing Launcher-X4 slot, or pair with <code>bootloader-x4.bin</code> + <code>partitions_dual.bin</code> + <code>CrossPoint-XType.bin</code> for a full Dual Boot install.
+            </p>
+            <div class="dl-meta">Loading size &amp; SHA-256…</div>
+          </article>
+
+          <article class="dl-card" data-devices="x4c" data-dl-device="x4c" data-dl-key="xtype">
+            <div class="dl-card-head">
+              <div class="dl-title-wrap">
+                <h4 class="dl-title"><code>XType-x4c.bin</code></h4>
+                <div class="dl-badges">
+                  <span class="badge">Xteink X4 v2 ("Classic")</span>
+                  <span class="badge badge-warn">Beta. Not device tested.</span>
+                  <span class="badge">ESP32-S3 · 800×480</span>
+                  <span class="badge">Offset 0x10000</span>
+                </div>
+              </div>
+              <a class="btn btn-primary btn-sm" href="./firmware/x4c/XType-x4c.bin" download="XType-x4c.bin">Download .bin</a>
+            </div>
+            <p class="dl-desc">
+              XType writing firmware built for the <strong>Xteink X4 v2 ("Classic")</strong> (<code>ESP32-S3</code>, 800×480 e-paper, physical buttons + BLE keyboard, no touch or frontlight; <strong>Beta — not device tested</strong>).
+              Before replacing stock firmware for the first time, take a full 16 MB flash backup first.
+              <strong>Manual install (<code>esptool --chip esp32s3</code>)</strong>: flash at <code>0x10000</code> alongside <code>bootloader-x4c.bin</code> (<code>0x0</code>), <code>partitions_dual.bin</code> (<code>0x8000</code>), blanked <code>otadata</code> (<code>0xe000</code>), and <code>CrossPoint-XType-x4c.bin</code> (<code>0x650000</code>) for Dual Boot (or use <code>partitions_standalone.bin</code> without CrossPoint for XType Only). To update an existing X4 v2 ("Classic") XType slot in place, write only this file at <code>0x10000</code>.
             </p>
             <div class="dl-meta">Loading size &amp; SHA-256…</div>
           </article>
@@ -339,7 +384,7 @@
               <div class="dl-title-wrap">
                 <h4 class="dl-title"><code>CrossPoint-XType.bin</code></h4>
                 <div class="dl-badges">
-                  <span class="badge badge-ok">Xteink X3 &amp; X4</span>
+                  <span class="badge badge-ok">Xteink X3 &amp; X4 v1 (USB-C)</span>
                   <span class="badge">ESP32-C3 · Dual-Boot Slot ota_1</span>
                   <span class="badge">Offset 0x650000</span>
                 </div>
@@ -347,8 +392,28 @@
               <a class="btn btn-primary btn-sm" href="./firmware/x4/CrossPoint-XType.bin" download="CrossPoint-XType.bin">Download .bin</a>
             </div>
             <p class="dl-desc">
-              Patched <strong>CrossPoint Reader</strong> partner firmware shared by both <strong>Xteink X3 and X4</strong>. Adds <strong>Switch to XType</strong> to all CrossPoint themes (Classic, Lyra, Lyra 3 Covers, RoundedRaff, Cover Grid's <code>XT</code> tab, and Settings) and blocks CrossPoint's in-app OTA/SD updaters so they cannot accidentally overwrite XType in <code>ota_0</code>.
-              Must be flashed at <code>0x650000</code> (<code>ota_1</code>) on a <code>partitions_dual.bin</code> layout paired with <code>XType-x3.bin</code> (X3) or <code>XType.bin</code> (X4) at <code>0x10000</code>.
+              Patched <strong>CrossPoint Reader</strong> partner firmware shared by both <strong>Xteink X3 and X4 v1 (USB-C)</strong>. Adds <strong>Switch to XType</strong> to all CrossPoint themes (Classic, Lyra, Lyra 3 Covers, RoundedRaff, Cover Grid's <code>XT</code> tab, and Settings) and blocks CrossPoint's in-app OTA/SD updaters so they cannot accidentally overwrite XType in <code>ota_0</code>.
+              Must be flashed at <code>0x650000</code> (<code>ota_1</code>) on a <code>partitions_dual.bin</code> layout paired with <code>XType-x3.bin</code> (X3) or <code>XType.bin</code> (X4 v1 (USB-C)) at <code>0x10000</code>.
+            </p>
+            <div class="dl-meta">Loading size &amp; SHA-256…</div>
+          </article>
+
+          <article class="dl-card" data-devices="x4c" data-dl-device="x4c" data-dl-key="crosspoint">
+            <div class="dl-card-head">
+              <div class="dl-title-wrap">
+                <h4 class="dl-title"><code>CrossPoint-XType-x4c.bin</code></h4>
+                <div class="dl-badges">
+                  <span class="badge">Xteink X4 v2 ("Classic")</span>
+                  <span class="badge badge-warn">Beta. Not device tested.</span>
+                  <span class="badge">ESP32-S3 · Dual-Boot Slot ota_1</span>
+                  <span class="badge">Offset 0x650000</span>
+                </div>
+              </div>
+              <a class="btn btn-primary btn-sm" href="./firmware/x4c/CrossPoint-XType-x4c.bin" download="CrossPoint-XType-x4c.bin">Download .bin</a>
+            </div>
+            <p class="dl-desc">
+              Patched <strong>CrossPoint Reader</strong> partner firmware for the <strong>Xteink X4 v2 ("Classic")</strong> (<code>ESP32-S3</code>; <strong>Beta — not device tested</strong>). Includes the same two-way <strong>Switch to XType</strong> navigation across all themes and OTA/SD overwrite protection.
+              Flash at <code>0x650000</code> (<code>ota_1</code>) on <code>partitions_dual.bin</code> alongside <code>bootloader-x4c.bin</code> (<code>0x0</code>) and <code>XType-x4c.bin</code> (<code>0x10000</code>).
             </p>
             <div class="dl-meta">Loading size &amp; SHA-256…</div>
           </article>
@@ -366,7 +431,7 @@
               <a class="btn btn-primary btn-sm" href="./firmware/x4pro/CrossPoint-XType-x4pro.bin" download="CrossPoint-XType-x4pro.bin">Download .bin</a>
             </div>
             <p class="dl-desc">
-              Patched <strong>CrossPoint Reader</strong> partner firmware for the <strong>Xteink X4 Pro</strong> (<code>ESP32-S3</code>). Includes the same two-way <strong>Switch to XType</strong> navigation across all themes and OTA/SD overwrite protection as the X3/X4 partner image.
+              Patched <strong>CrossPoint Reader</strong> partner firmware for the <strong>Xteink X4 Pro</strong> (<code>ESP32-S3</code>). Includes the same two-way <strong>Switch to XType</strong> navigation across all themes and OTA/SD overwrite protection as the X3/X4 v1 partner image.
               Flash at <code>0x650000</code> (<code>ota_1</code>) on <code>partitions_dual.bin</code> alongside <code>bootloader-x4pro.bin</code> (<code>0x0</code>) and <code>XType-x4pro.bin</code> (<code>0x10000</code>).
             </p>
             <div class="dl-meta">Loading size &amp; SHA-256…</div>
@@ -375,12 +440,12 @@
 
         <h3 class="dl-subhead">Bootloaders &amp; Partition Tables (for full manual <code>esptool</code> installs)</h3>
         <div class="dl-list dl-list-compact">
-          <article class="dl-card" data-devices="x3 x4 x4pro" data-dl-device="x4" data-dl-key="partitions_dual">
+          <article class="dl-card" data-devices="x3 x4 x4c x4pro" data-dl-device="x4" data-dl-key="partitions_dual">
             <div class="dl-card-head">
               <div class="dl-title-wrap">
                 <h4 class="dl-title"><code>partitions_dual.bin</code></h4>
                 <div class="dl-badges">
-                  <span class="badge">X3, X4 &amp; X4 Pro</span>
+                  <span class="badge">X3, X4 v1, X4 v2 ("Classic") &amp; X4 Pro</span>
                   <span class="badge">Offset 0x8000</span>
                 </div>
               </div>
@@ -392,12 +457,12 @@
             <div class="dl-meta">Loading size &amp; SHA-256…</div>
           </article>
 
-          <article class="dl-card" data-devices="x3 x4 x4pro" data-dl-device="x4" data-dl-key="partitions_standalone">
+          <article class="dl-card" data-devices="x3 x4 x4c x4pro" data-dl-device="x4" data-dl-key="partitions_standalone">
             <div class="dl-card-head">
               <div class="dl-title-wrap">
                 <h4 class="dl-title"><code>partitions_standalone.bin</code></h4>
                 <div class="dl-badges">
-                  <span class="badge">X3, X4 &amp; X4 Pro</span>
+                  <span class="badge">X3, X4 v1, X4 v2 ("Classic") &amp; X4 Pro</span>
                   <span class="badge">Offset 0x8000</span>
                 </div>
               </div>
@@ -432,7 +497,7 @@
               <div class="dl-title-wrap">
                 <h4 class="dl-title"><code>bootloader-x4.bin</code></h4>
                 <div class="dl-badges">
-                  <span class="badge badge-ok">Xteink X4</span>
+                  <span class="badge badge-ok">Xteink X4 v1 (USB-C)</span>
                   <span class="badge">ESP32-C3</span>
                   <span class="badge">Offset 0x0</span>
                 </div>
@@ -440,7 +505,26 @@
               <a class="btn btn-sm" href="./firmware/x4/bootloader.bin" download="bootloader-x4.bin">Download .bin</a>
             </div>
             <p class="dl-desc">
-              ESP32-C3 second-stage bootloader for <strong>Xteink X4</strong>. Required at <code>0x0</code> when switching partition layouts (for example from Launcher-X4 or stock CrossPoint to Dual Boot or Standalone); not needed for SD card or in-place app updates.
+              ESP32-C3 second-stage bootloader for <strong>Xteink X4 v1 (USB-C)</strong>. Required at <code>0x0</code> when switching partition layouts (for example from Launcher-X4 or stock CrossPoint to Dual Boot or Standalone); not needed for SD card or in-place app updates.
+            </p>
+            <div class="dl-meta">Loading size &amp; SHA-256…</div>
+          </article>
+
+          <article class="dl-card" data-devices="x4c" data-dl-device="x4c" data-dl-key="bootloader">
+            <div class="dl-card-head">
+              <div class="dl-title-wrap">
+                <h4 class="dl-title"><code>bootloader-x4c.bin</code></h4>
+                <div class="dl-badges">
+                  <span class="badge">Xteink X4 v2 ("Classic")</span>
+                  <span class="badge badge-warn">Beta. Not device tested.</span>
+                  <span class="badge">ESP32-S3</span>
+                  <span class="badge">Offset 0x0</span>
+                </div>
+              </div>
+              <a class="btn btn-sm" href="./firmware/x4c/bootloader.bin" download="bootloader-x4c.bin">Download .bin</a>
+            </div>
+            <p class="dl-desc">
+              ESP32-S3 second-stage bootloader for <strong>Xteink X4 v2 ("Classic")</strong>. Required at <code>0x0</code> when performing a full first-time Dual Boot or XType Only install with <code>esptool --chip esp32s3</code>.
             </p>
             <div class="dl-meta">Loading size &amp; SHA-256…</div>
           </article>
@@ -470,20 +554,25 @@
             <ol class="manual-steps">
               <li>
                 <strong>Recommended first step — back up your 16 MB flash over USB</strong> (keeps stock firmware, NVS calibration, Wi-Fi passwords, and keys safe):
-                <pre class="cmd-block"># Use --chip esp32c3 for X3/X4, or --chip esp32s3 for X4 Pro (replace /dev/cu.usbmodem* or COMx)
+                <pre class="cmd-block"># Use --chip esp32c3 for X3 / X4 v1 (USB-C), or --chip esp32s3 for X4 v2 ("Classic") / X4 Pro (replace /dev/cu.usbmodem* or COMx)
 esptool --chip esp32c3 --port /dev/cu.usbmodem101 read-flash 0x0 0x1000000 backup-16mb.bin</pre>
               </li>
               <li>
-                <strong>Dual Boot (XType + CrossPoint side by side) via <code>esptool</code></strong> — blank <code>otadata</code> so XType starts first while keeping existing NVS settings (use <code>erase-region 0xd000 0x3000</code> if upgrading from 16 KB NVS such as Launcher-X4 or Standalone; use <code>0xe000 0x2000</code> if already on 20 KB Dual Boot or stock X3/X4 Pro):
+                <strong>Dual Boot (XType + CrossPoint side by side) via <code>esptool</code></strong> — blank <code>otadata</code> so XType starts first while keeping existing NVS settings (use <code>erase-region 0xd000 0x3000</code> if upgrading from 16 KB NVS such as Launcher-X4 or Standalone; use <code>0xe000 0x2000</code> if already on 20 KB Dual Boot or stock X3 / X4 v2 ("Classic") / X4 Pro):
                 <pre class="cmd-block"># Xteink X3 (ESP32-C3)
 esptool --chip esp32c3 --port /dev/cu.usbmodem101 --after no-reset erase-region 0xe000 0x2000
 esptool --chip esp32c3 --port /dev/cu.usbmodem101 --baud 921600 write-flash \
   0x0 bootloader-x3.bin 0x8000 partitions_dual.bin 0x10000 XType-x3.bin 0x650000 CrossPoint-XType.bin
 
-# Xteink X4 (ESP32-C3) — use erase-region 0xd000 0x3000 when coming from Launcher-X4
+# Xteink X4 v1 (USB-C, ESP32-C3) — use erase-region 0xd000 0x3000 when coming from Launcher-X4
 esptool --chip esp32c3 --port /dev/cu.usbmodem101 --after no-reset erase-region 0xd000 0x3000
 esptool --chip esp32c3 --port /dev/cu.usbmodem101 --baud 921600 write-flash \
   0x0 bootloader-x4.bin 0x8000 partitions_dual.bin 0x10000 XType.bin 0x650000 CrossPoint-XType.bin
+
+# Xteink X4 v2 ("Classic", ESP32-S3, Beta — not device tested)
+esptool --chip esp32s3 --port /dev/cu.usbmodem101 --after no-reset erase-region 0xe000 0x2000
+esptool --chip esp32s3 --port /dev/cu.usbmodem101 --baud 921600 write-flash \
+  0x0 bootloader-x4c.bin 0x8000 partitions_dual.bin 0x10000 XType-x4c.bin 0x650000 CrossPoint-XType-x4c.bin
 
 # Xteink X4 Pro (ESP32-S3)
 esptool --chip esp32s3 --port /dev/cu.usbmodem101 --after no-reset erase-region 0xe000 0x2000
@@ -492,22 +581,22 @@ esptool --chip esp32s3 --port /dev/cu.usbmodem101 --baud 921600 write-flash \
               </li>
               <li>
                 <strong>XType Only (Standalone single-app) via <code>esptool</code></strong> — boots straight into XType with no second firmware:
-                <pre class="cmd-block"># Example for Xteink X3 (swap bootloader-x4.bin + XType.bin for X4, or --chip esp32s3 + bootloader-x4pro.bin + XType-x4pro.bin for X4 Pro)
+                <pre class="cmd-block"># Example for Xteink X3 (use bootloader-x4.bin + XType.bin for X4 v1 (USB-C), or --chip esp32s3 + bootloader-x4c.bin + XType-x4c.bin for X4 v2 ("Classic"), or bootloader-x4pro.bin + XType-x4pro.bin for X4 Pro)
 esptool --chip esp32c3 --port /dev/cu.usbmodem101 --baud 921600 write-flash \
   0x0 bootloader-x3.bin 0x8000 partitions_standalone.bin 0x10000 XType-x3.bin</pre>
               </li>
               <li>
                 <strong>Fast update of an already-installed XType slot</strong> (leaves CrossPoint and settings untouched):
-                <pre class="cmd-block"># Dual Boot or Standalone (ota_0 / factory at 0x10000); use --chip esp32s3 for X4 Pro
+                <pre class="cmd-block"># Dual Boot or Standalone (ota_0 / factory at 0x10000); use --chip esp32s3 for X4 v2 ("Classic") / X4 Pro
 esptool --chip esp32c3 --port /dev/cu.usbmodem101 --baud 921600 write-flash 0x10000 XType-x3.bin
 # Legacy Launcher-X4 slot: 0x650000 XType.bin   |   Legacy stock two-slot X3 ota_1: 0x780000 XType-x3.bin</pre>
               </li>
               <li>
                 <strong>USB boot recovery back to XType</strong> (if CrossPoint was last selected and you want XType to boot on next restart):
-                <pre class="cmd-block">esptool --chip esp32c3 --port /dev/cu.usbmodem101 erase-region 0xe000 0x2000   # --chip esp32s3 for X4 Pro</pre>
+                <pre class="cmd-block">esptool --chip esp32c3 --port /dev/cu.usbmodem101 erase-region 0xe000 0x2000   # --chip esp32s3 for X4 v2 ("Classic") / X4 Pro</pre>
               </li>
               <li>
-                <strong>Other ways to use these files:</strong> On an <strong>X4 running Launcher-X4</strong>, copy <code>XType.bin</code> onto the SD card, wake the X4, press <strong>OK</strong> on Launcher, and pick <em>SD &rarr; XType.bin &rarr; Install</em> (no USB cable required). You can also load any downloaded <code>.bin</code> into <strong>More tools &rarr; Use local firmware .bin files</strong> right on this page for verified browser flashing.
+                <strong>Other ways to use these files:</strong> On an <strong>X4 v1 (USB-C) running Launcher-X4</strong>, copy <code>XType.bin</code> onto the SD card, wake the X4 v1, press <strong>OK</strong> on Launcher, and pick <em>SD &rarr; XType.bin &rarr; Install</em> (no USB cable required). You can also load any downloaded <code>.bin</code> into <strong>More tools &rarr; Use local firmware .bin files</strong> right on this page for verified browser flashing.
               </li>
             </ol>
           </div>
@@ -529,13 +618,23 @@ esptool --chip esp32c3 --port /dev/cu.usbmodem101 --baud 921600 write-flash 0x10
               <span class="badge badge-ok">Buttons + BLE</span>
             </div>
             <div class="tab-sub">792×528 e-paper · Plain list UI · Physical front &amp; side keys</div>
+            <div class="tab-version" id="emu-ver-x3">Loading version…</div>
           </button>
           <button type="button" class="emu-device-tab selected" id="emu-tab-x4" data-emu-device="x4" role="tab" aria-selected="true">
             <div class="tab-title-row">
-              <span class="tab-name">Xteink X4</span>
+              <span class="tab-name">Xteink X4 v1 (USB-C)</span>
               <span class="badge badge-ok">Buttons + BLE</span>
             </div>
             <div class="tab-sub">800×480 e-paper · Plain list UI · Physical front &amp; side keys</div>
+            <div class="tab-version" id="emu-ver-x4">Loading version…</div>
+          </button>
+          <button type="button" class="emu-device-tab" id="emu-tab-x4c" data-emu-device="x4c" role="tab" aria-selected="false">
+            <div class="tab-title-row">
+              <span class="tab-name">Xteink X4 v2 ("Classic")</span>
+              <span class="badge badge-warn">Beta. Not device tested.</span>
+            </div>
+            <div class="tab-sub">800×480 e-paper · Plain list UI · Physical front &amp; side keys</div>
+            <div class="tab-version" id="emu-ver-x4c">Loading version…</div>
           </button>
           <button type="button" class="emu-device-tab" id="emu-tab-x4pro" data-emu-device="x4pro" role="tab" aria-selected="false">
             <div class="tab-title-row">
@@ -543,6 +642,7 @@ esptool --chip esp32c3 --port /dev/cu.usbmodem101 --baud 921600 write-flash 0x10
               <span class="badge badge-ok">Touch + Frontlight</span>
             </div>
             <div class="tab-sub">800×480 e-paper · Capacitive touch · On-screen keyboard · Backlight</div>
+            <div class="tab-version" id="emu-ver-x4pro">Loading version…</div>
           </button>
         </div>
 
@@ -617,20 +717,20 @@ esptool --chip esp32c3 --port /dev/cu.usbmodem101 --baud 921600 write-flash 0x10
             <div class="panel emu-card">
               <h3>Keyboard &amp; controls</h3>
               <ul class="emu-guide-list" id="emu-guide-x4">
-                <li><strong>X3 &amp; X4 buttons:</strong> <strong>Esc</strong> / <strong>Back</strong> leaves note or goes back · <strong>Enter</strong> / <strong>OK</strong> opens Note settings or selects</li>
+                <li><strong>X3, X4 v1 &amp; X4 v2 ("Classic") buttons:</strong> <strong>Esc</strong> / <strong>Back</strong> leaves note or goes back · <strong>Enter</strong> / <strong>OK</strong> opens Note settings or selects</li>
                 <li><strong>Arrows</strong> / <strong>PgUp / PgDn</strong>: Move cursor, scroll, or navigate menus (<em>Up from top item focuses Back</em>)</li>
                 <li><strong>Ctrl/Cmd + B / I / U</strong>: Bold, italic, underline</li>
                 <li><strong>Ctrl/Cmd + Shift + 1 / 2 / 3 / 7 / 8</strong>: Headings &amp; lists</li>
-                <li><strong>Ctrl/Cmd + F</strong>: Full screen · <strong>Ctrl/Cmd + H</strong>: Hide/show cursor · <strong>Ctrl/Cmd + L</strong>: Clean refresh</li>
-                <li><strong>Live Markdown:</strong> <code># </code> / <code>## </code> / <code>### </code>, <code>**bold**</code>, <code>*italic*</code>, <code>__underline__</code>, <code>&gt; </code>, <code>`code`</code>, <code>- </code> / <code>1. </code>, <code>---</code></li>
+                <li><strong>Ctrl/Cmd + F</strong>: Full screen · <strong>Ctrl/Cmd + H</strong>: Hide/show cursor · <strong>Ctrl/Cmd + R / L</strong>: Clean refresh · <strong>Ctrl/Cmd + O</strong>: Rotate 90°</li>
+                <li><strong>Live Markdown:</strong> <code># </code> / <code>## </code> / <code>### </code>, <code>**bold**</code>, <code>*italic*</code>, <code>__underline__</code>, <code>&gt; </code>, <code>`code`</code>, <code>- </code> / <code>1. </code>, <code>---</code>, <code>@today</code>, <code>@time</code></li>
               </ul>
               <ul class="emu-guide-list hidden" id="emu-guide-x4pro">
                 <li><strong>Tap</strong>: Place cursor, toggle top bar icons or on-screen keyboard, tap Back / rows</li>
                 <li><strong>Hold + drag</strong>: Select text for Cut / Copy / Format bar</li>
                 <li><strong>Top-edge swipe down</strong> (or <strong>Backlight overlay</strong>): Open brightness &amp; warmth overlay</li>
                 <li><strong>Chin touch circle</strong>: Tap for Note settings / Back, hold for Home screen</li>
-                <li><strong>Ctrl/Cmd + B / I / U</strong>, <strong>Shift + 1/2/3/7/8</strong>, <strong>F</strong> (full screen), <strong>H</strong> (cursor)</li>
-                <li><strong>Live Markdown:</strong> <code># </code> / <code>## </code> / <code>### </code>, <code>**bold**</code>, <code>*italic*</code>, <code>__underline__</code>, <code>&gt; </code>, <code>`code`</code>, <code>- </code> / <code>1. </code>, <code>---</code></li>
+                <li><strong>Ctrl/Cmd + B / I / U</strong>, <strong>Shift + 1/2/3/7/8</strong>, <strong>F</strong> (full screen), <strong>H</strong> (cursor), <strong>R / L</strong> (refresh), <strong>O</strong> (rotate)</li>
+                <li><strong>Live Markdown:</strong> <code># </code> / <code>## </code> / <code>### </code>, <code>**bold**</code>, <code>*italic*</code>, <code>__underline__</code>, <code>&gt; </code>, <code>`code`</code>, <code>- </code> / <code>1. </code>, <code>---</code>, <code>@today</code>, <code>@time</code></li>
               </ul>
             </div>
           </aside>
@@ -640,7 +740,7 @@ esptool --chip esp32c3 --port /dev/cu.usbmodem101 --baud 921600 write-flash 0x10
       <section class="support-bar" aria-label="Support XType">
         <div class="support-copy">
           <strong>Enjoying XType?</strong>
-          <span>XType is free and open-source. Support ongoing development for Xteink X3, X4 &amp; X4 Pro.</span>
+          <span>XType is free and open-source. Support ongoing development for Xteink X3, X4 v1 (USB-C), X4 v2 ("Classic") &amp; X4 Pro.</span>
         </div>
         <div class="support-action">
           <script type="text/javascript" src="https://cdnjs.buymeacoffee.com/1.0.0/button.prod.min.js" data-name="bmc-button" data-slug="arussellturner" data-color="#FFDD00" data-emoji="" data-font="Cookie" data-text="Buy me a coffee" data-outline-color="#000000" data-font-color="#000000" data-coffee-color="#ffffff" ></script>
@@ -648,7 +748,7 @@ esptool --chip esp32c3 --port /dev/cu.usbmodem101 --baud 921600 write-flash 0x10
       </section>
 
       <footer class="footer">
-        <span>XType is open-source writing firmware for Xteink X3, X4 &amp; X4 Pro with optional one-way Google Drive (<code>drive.file</code>) note backup. Powered locally in-browser by <code>esptool-js</code> (Apache-2.0).</span>
+        <span>XType is open-source writing firmware for Xteink X3, X4 v1 (USB-C), X4 v2 ("Classic") &amp; X4 Pro with optional one-way Google Drive (<code>drive.file</code>) note backup. Powered locally in-browser by <code>esptool-js</code> (Apache-2.0).</span>
         <span>
           <a href="./firmware/XType-Guide.pdf" target="_blank" rel="noopener">Guide (PDF)</a>
           &nbsp;·&nbsp;

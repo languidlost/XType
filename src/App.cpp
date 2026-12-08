@@ -38,7 +38,8 @@ constexpr uint32_t kWifiSwitchTimeoutMs = 10000;
 constexpr uint32_t kPairTimeoutMs = 45000;
 constexpr uint32_t kSwitchTimeoutMs = 15000;
 
-const char* const kSizeNames[] = {"XS", "S", "M", "L", "XL"};
+const char* const kSizeNames[] = {"XS", "S", "M", "L", "XL", "XXL"};
+static_assert(sizeof(kSizeNames) / sizeof(kSizeNames[0]) == xcore::kNumBodySizes, "kSizeNames size mismatch");
 
 bool swapFrontUpDown() {
   const auto o = hw::canvas().orientation();
@@ -63,6 +64,11 @@ bool isSelect(const KeyEvent& e) {
 }
 bool isBack(const KeyEvent& e) {
   return e.key == Key::Escape || e.key == Key::BtnBack || e.key == Key::BtnBackLong;
+}
+bool isCmdChar(const KeyEvent& e, char lower) {
+  if (e.key != Key::Char || !(e.ctrl || e.alt)) return false;
+  const char c = (e.ch >= 'A' && e.ch <= 'Z') ? static_cast<char>(e.ch - 'A' + 'a') : e.ch;
+  return c == lower;
 }
 
 void logHeap(const char* tag) {
@@ -121,9 +127,13 @@ void App::begin() {
   // Use the plain list UI on all boards; touchscreen panels get tappable
   // controls. `!hw::hasTouch()` restores the older rounded X4 Pro UI.
   ui::setPlainUi(true);
-  // Touch-capable S3 boards have enough PSRAM for generous undo history; the
-  // X4's smaller heap keeps a modest limit.
+  // Undo history: generous where there is memory for it (PSRAM on X4 Pro and
+  // X4 v2 ("Classic")), modest on X3 and X4 v1 (USB-C).
+#if defined(BOARD_HAS_PSRAM)
+  editor_.setUndoLimit(256 * 1024);
+#else
   editor_.setUndoLimit(hw::hasTouch() ? 256 * 1024 : 12 * 1024);
+#endif
   lastInputMs_ = millis();
   logHeap("after hw::begin");
 
@@ -145,6 +155,11 @@ void App::begin() {
   hw::setFastFrames(hw::defaultFastFrames());
   xcore::setFontFamily(settings_.fontFamily);
   hw::setFrontlight(settings_.backlightOn, settings_.backlightBrightness, settings_.backlightWarmth);
+  editor_.setClockProvider([](bool wantTime, void*) -> std::string {
+    const uint32_t now = storage::now();
+    if (now == 0) return {};
+    return wantTime ? storage::formatTime12(now) : storage::formatDate(now);
+  });
 
   if (storage::hasMarkdownNotes()) {
     // Notes written by earlier versions: made into Rich Text once.
@@ -192,6 +207,10 @@ bool App::nextEvent(KeyEvent& ev, uint32_t waitMs, hw::TouchEvent* touchOut) {
     if (keyboard::pop(ev)) {
       hw::setPowerSaving(false);
       lastInputMs_ = millis();
+      if (isCmdChar(ev, 'r')) {
+        if (!ev.repeat) hw::show(hw::Refresh::Clean);
+        continue;
+      }
       return true;
     }
     hw::TouchEvent tev;
@@ -239,10 +258,10 @@ bool App::nextEvent(KeyEvent& ev, uint32_t waitMs, hw::TouchEvent* touchOut) {
         backlightOverlay();
         continue;
       }
-      if (ev.key == Key::BtnPower) {
-        // Short press, on any screen: redraw what is showing with a clean-up
-        // refresh. The canvas still holds the current screen.
-        hw::show(hw::Refresh::Clean);
+      if (ev.key == Key::BtnPower || isCmdChar(ev, 'r')) {
+        // Short press or Cmd/Ctrl+R, on any screen: redraw what is showing with a
+        // clean-up refresh. The canvas still holds the current screen.
+        if (!ev.repeat) hw::show(hw::Refresh::Clean);
         continue;
       }
       if (ev.key == Key::BtnPowerLong) {
@@ -569,9 +588,11 @@ void App::backlightOverlay() {
   }
 }
 
-bool App::confirmAction(const std::string& title, const char* actionLabel, const char* note) {
+bool App::confirmAction(const std::string& title, const char* actionLabel, const char* note,
+                        const std::string& body) {
   ui::Menu confirm;
   confirm.title = title;
+  confirm.body = body;
   confirm.add("Cancel");
   confirm.add(actionLabel);
   return runMenu(confirm, "Select", note) == 1;
@@ -714,6 +735,13 @@ int App::runMenu(ui::Menu& menu, const char* okLabel, const char* note, const st
       } else if ((isBack(ev) || ev.key == Key::Left) && !ev.repeat) {
         if (longBackOut) *longBackOut = (ev.key == Key::BtnBackLong);
         return -1;
+      } else if (isCmdChar(ev, 'o') && !ev.repeat) {
+        rotateOrientation();
+        for (auto& item : menu.items) {
+          if (item.label == "Orientation") item.value = xcore::orientationName(settings_.orientation);
+        }
+        mode = hw::Refresh::Page;
+        dirty = true;
       }
     }
     if (onIdle && millis() - lastIdle >= 1000) {
@@ -812,6 +840,10 @@ bool App::textEntry(const char* title, const char* prompt, ui::TextField& field,
         return true;
       } else if (isBack(ev) && !ev.repeat) {
         return false;
+      } else if (isCmdChar(ev, 'o') && !ev.repeat) {
+        rotateOrientation();
+        mode = hw::Refresh::Page;
+        dirty = true;
       }
     }
   }
@@ -852,6 +884,13 @@ void App::applyLayout(bool viewOnly) {
     return;
   }
   editor_.setLiveLayout(settings_.fontSize, area.width, area.height);
+}
+
+void App::rotateOrientation() {
+  settings_.orientation =
+      static_cast<xcore::Orientation>((static_cast<int>(settings_.orientation) + 1) % xcore::kOrientationCount);
+  hw::canvas().setOrientation(settings_.orientation);
+  storage::saveSettings(settings_);
 }
 
 bool App::openNote(const std::string& name, uint32_t cursor) {
@@ -1383,6 +1422,10 @@ void App::editNote() {
               saveNow();
             } else if (cmd == 'l') {
               forceClean = true;  // redraw cleanly, clearing ghosting
+            } else if (cmd == 'o' && !ev.repeat) {
+              rotateOrientation();
+              applyLayout();
+              forcePage = true;
             } else if (cmd == 'f' && !ev.repeat) {
               barHidden_ = !barHidden_;
               applyLayout(true);
@@ -1951,6 +1994,10 @@ void App::mainMenu() {
           chosen = state.selected;
         } else if (isBack(ev) && !ev.repeat && (!noteName_.empty() || !recent.empty())) {
           leaveHome = true;
+        } else if (isCmdChar(ev, 'o') && !ev.repeat) {
+          rotateOrientation();
+          mode = hw::Refresh::Page;
+          dirty = true;
         }
       }
       if (chosen < 0 && !leaveHome && millis() - lastIdle >= 1000) {
@@ -2282,6 +2329,11 @@ void App::fontSettingsMenu() {
           } else {
             leave = true;
           }
+        } else if (isCmdChar(ev, 'o') && !ev.repeat) {
+          rotateOrientation();
+          state.orientation = static_cast<int>(settings_.orientation);
+          mode = hw::Refresh::Page;
+          dirty = true;
         }
       }
     }
@@ -2311,7 +2363,7 @@ void App::timezoneMenu() {
 // Note settings as a plain list. True if the home screen was asked for.
 bool App::noteSettingsText() {
   const bool touch = hw::hasTouch();
-  enum Action { Sync, Rename, Backlight, Home };
+  enum Action { Sync, Rename, Backlight, Home, Delete };
   int selected = 0;
   bool focusBack = false;
   for (;;) {
@@ -2336,6 +2388,8 @@ bool App::noteSettingsText() {
     actions.push_back(Sync);
     menu.add("Rename");
     actions.push_back(Rename);
+    menu.add("Delete note");
+    actions.push_back(Delete);
     if (hw::hasFrontlight()) {
       menu.add("Backlight", settings_.backlightOn && settings_.backlightBrightness > 0 ? "On" : "Off");
       actions.push_back(Backlight);
@@ -2361,6 +2415,9 @@ bool App::noteSettingsText() {
         break;
       case Home:
         return true;
+      case Delete:
+        if (deleteNote()) return true;
+        break;
     }
   }
 }
@@ -2462,6 +2519,10 @@ bool App::noteSettings() {
           chosen = layout.targets[static_cast<size_t>(selected)].action;
         } else if (isBack(ev) && !ev.repeat) {
           return ev.key == Key::BtnBackLong;
+        } else if (isCmdChar(ev, 'o') && !ev.repeat) {
+          rotateOrientation();
+          mode = hw::Refresh::Page;
+          dirty = true;
         }
       }
     }
@@ -2519,6 +2580,32 @@ void App::renameNote() {
     storage::saveSettings(settings_);
     return;
   }
+}
+
+bool App::deleteNote() {
+  const std::string name = noteName_;
+  if (name.empty()) return false;
+  const std::string body =
+      "Delete \"" + name +
+      "\"?\n\nIf you've already synced / saved the note to Google Drive, deleting it here only deletes it from "
+      "the device, not in Google Drive.";
+  if (!confirmAction("Are you sure?", "Yes, delete it", nullptr, body)) return false;
+  if (!storage::deleteNote(name)) {
+    message("Could not delete", "The note could not be removed from the SD card.");
+    return false;
+  }
+  drive::noteDeleted(name);
+  settings_.recent.erase(std::remove(settings_.recent.begin(), settings_.recent.end(), name),
+                         settings_.recent.end());
+  if (settings_.lastNote == name) {
+    settings_.lastNote.clear();
+    settings_.cursor = 0;
+  }
+  storage::saveSettings(settings_);
+  infoPending_ = false;
+  saveFailed_ = false;
+  closeNote();
+  return true;
 }
 
 void App::newNote() {

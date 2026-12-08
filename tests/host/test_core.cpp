@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <ctime>
 #include <random>
 #include <string>
 #include <vector>
@@ -113,6 +114,9 @@ static void testFonts() {
   // Family selection: every family/face/size exists, and out-of-range requests
   // are clamped rather than read out of bounds.
   CHECK(fontFamilyCount() == 2);
+  CHECK(kNumBodySizes == 6);
+  CHECK(kNumSizes == 8);
+  CHECK(kSizePx[5] == 46 && kSizePx[5] > kSizePx[4] && kSizePx[7] == 64);
   for (int fam = -1; fam <= fontFamilyCount(); ++fam) {
     setFontFamily(fam);
     CHECK(fontFamily() >= 0 && fontFamily() < fontFamilyCount());
@@ -126,9 +130,12 @@ static void testFonts() {
     for (int size = -2; size < kNumBodySizes + 2; ++size) CHECK(monoFace(size).glyphCount > 100);
   }
   setFontFamily(0);
-  CHECK(&face(Face::Regular, 2) == &kFont_regular_28 && &face(Face::Bold, 6) == &kFont_bold_54);
+  CHECK(&face(Face::Regular, 2) == &kFont_regular_28 && &face(Face::Bold, 6) == &kFont_bold_54 &&
+        &face(Face::Bold, 7) == &kFont_bold_64);
   setFontFamily(1);
-  CHECK(&face(Face::Regular, 2) == &kFont_sans_regular_28 && &face(Face::BoldItalic, 4) == &kFont_sans_bolditalic_39);
+  CHECK(&face(Face::Regular, 2) == &kFont_sans_regular_28 && &face(Face::BoldItalic, 4) == &kFont_sans_bolditalic_39 &&
+        &face(Face::Regular, 5) == &kFont_sans_regular_46 && &face(Face::Bold, 7) == &kFont_sans_bold_64);
+  CHECK(&monoFace(5) == &kFont_mono_46);
   setFontFamily(0);
 }
 
@@ -2027,7 +2034,7 @@ static void testSettingsScreen() {
   Canvas c(fb.data());
   ui::SettingsState st;
   st.fontFamily = 1;
-  st.fontSize = 3;
+  st.fontSize = 5;  // XXL
   st.orientation = 1;
   st.timezoneShort = "Pacific";
   for (Orientation o : {Orientation::Landscape, Orientation::Portrait}) {
@@ -2038,8 +2045,8 @@ static void testSettingsScreen() {
         st.showFocus = reserveBar || row == 2;
         c.clear();
         const ui::SettingsLayout sl = ui::drawSettingsScreen(c, st, reserveBar);
-        // Back (1) + Font (2) + Size (5) + Orientation (4) + Timezone (1) = 13 targets
-        CHECK(sl.targets.size() == 13u);
+        // Back (1) + Font (2) + Size (6) + Orientation (4) + Timezone (1) = 14 targets
+        CHECK(sl.targets.size() == 14u);
         for (size_t i = 0; i < sl.targets.size(); ++i) {
           const ui::SettingsTarget& t = sl.targets[i];
           CHECK(t.w > 0 && t.h == 44);
@@ -2693,6 +2700,150 @@ static void testFormatting() {
       CHECK(!isInk(440, y));
     }
     CHECK(ruleRows == 2);
+  }
+
+  // XXL body size (index 5 = 46 px): H1 (64 px), H2 (54 px), body (46 px), and inline code (monoFace(5)).
+  {
+    Editor xxlEd(b);
+    xxlEd.setLiveLayout(5, 420, 360);
+    setText(b, xxlEd, K(rt::Kind::Heading1) + "H1\n" + K(rt::Kind::Heading2) + "H2\nBody " + S(kC) + "code", 0);
+    rt::Parser p(b);
+    p.setSize(5);
+    const rt::Block b0 = p.parseBlock(0);
+    const size_t h2Start = b0.lineEnd + 1;
+    const rt::Block b1 = p.parseBlock(h2Start);
+    const rt::Block b2 = p.parseBlock(b1.lineEnd + 1);
+    CHECK(b0.sizeIdx == 7 && p.fontFor(b0, 0).px == 64);
+    CHECK(b1.sizeIdx == 6 && p.fontFor(b1, 0).px == 54);
+    CHECK(b2.sizeIdx == 5 && p.fontFor(b2, 0).px == 46);
+    CHECK(&p.fontFor(b2, kC) == &monoFace(5) && monoFace(5).px > monoFace(4).px);
+    canvas.setOrientation(Orientation::Landscape);
+    canvas.clear();
+    xxlEd.draw(canvas, 20, 40, false);
+    CHECK(xxlEd.font()->px == 46);
+    checkFormatInvariants(xxlEd, b);
+  }
+
+  // Live @today ("MMM DD, YYYY") and @time ("HH:MM AM/PM") expansion and timezone formatting.
+  {
+    struct ClockState {
+      bool valid = true;
+      time_t epoch = 1796533860;  // 2026-12-06 05:11:00 UTC -> PST: Dec 05, 2026 / 09:11 PM
+    } cs;
+    auto provider = [](bool wantTime, void* ctx) -> std::string {
+      const auto* st = static_cast<const ClockState*>(ctx);
+      if (!st->valid) return {};
+      struct tm tm {};
+      localtime_r(&st->epoch, &tm);
+      static const char* const kMonths[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                                            "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+      char buf[32];
+      if (wantTime) {
+        const int hour12 = tm.tm_hour % 12 == 0 ? 12 : tm.tm_hour % 12;
+        snprintf(buf, sizeof(buf), "%02d:%02d %s", hour12, tm.tm_min, tm.tm_hour < 12 ? "AM" : "PM");
+      } else {
+        snprintf(buf, sizeof(buf), "%s %02d, %04d", kMonths[tm.tm_mon], tm.tm_mday, tm.tm_year + 1900);
+      }
+      return buf;
+    };
+
+    const char* oldTzEnv = std::getenv("TZ");
+    std::string savedTz = oldTzEnv ? oldTzEnv : "";
+    const bool hadTz = oldTzEnv != nullptr;
+    setenv("TZ", "PST8PDT,M3.2.0,M11.1.0", 1);
+    tzset();
+
+    Editor clkEd(b);
+    clkEd.setLiveLayout(2, 420, 300);
+    clkEd.setClockProvider(provider, &cs);
+    auto typeClk = [&](const char* s) {
+      for (const char* p = s; *p; ++p) CHECK(clkEd.type(p, 1));
+    };
+
+    // Basic PST expansion, case-insensitive, punctuation, headings, lists, and Undo/Redo.
+    setText(b, clkEd, "", 0);
+    typeClk("@today at @time");
+    CHECK(contents(b) == "Dec 05, 2026 at 09:11 PM");
+    checkFormatInvariants(clkEd, b);
+    CHECK(clkEd.undo());
+    CHECK(contents(b) == "Dec 05, 2026 at @tim");
+    CHECK(clkEd.redo());
+    CHECK(contents(b) == "Dec 05, 2026 at 09:11 PM");
+
+    setText(b, clkEd, "", 0);
+    typeClk("@Today (@TIME) @today:");
+    CHECK(contents(b) == "Dec 05, 2026 (09:11 PM) Dec 05, 2026:");
+
+    setText(b, clkEd, "", 0);
+    typeClk("# @today\n- @time");
+    CHECK(contents(b) == K(rt::Kind::Heading1) + "Dec 05, 2026\n" + K(rt::Kind::Bullet) + "09:11 PM");
+    checkFormatInvariants(clkEd, b);
+
+    // Works with active Cmd+B style and inside **@today** inline Markdown.
+    setText(b, clkEd, "", 0);
+    CHECK(clkEd.toggleStyle(kB));
+    typeClk("@today");
+    CHECK(contents(b) == S(kB) + "Dec 05, 2026");
+    CHECK(clkEd.typingFormat().bold);
+    checkFormatInvariants(clkEd, b);
+
+    setText(b, clkEd, "", 0);
+    typeClk("**@today**");
+    CHECK(contents(b) == S(kB) + "Dec 05, 2026");
+    CHECK(!clkEd.typingFormat().bold);
+    checkFormatInvariants(clkEd, b);
+
+    // Mid-line replacement preserves trailing style.
+    setText(b, clkEd, "Date: @to" + S(kB) + "da here", 12);
+    CHECK(clkEd.type("y", 1));
+    CHECK(contents(b) == "Date: Dec 05, 2026" + S(kB) + " here");
+    checkFormatInvariants(clkEd, b);
+
+    // Non-triggers stay literal: emails, underscores, escaped \@, inline code backticks, @@today.
+    setText(b, clkEd, "", 0);
+    typeClk("alice@today.com foo_bar@time \\@today `@today` `@time` @@today");
+    CHECK(contents(b) == "alice@today.com foo_bar@time \\@today " + S(kC) + "@today" + S(0) + " " + S(kC) + "@time" +
+                             S(0) + " @@today");
+    checkFormatInvariants(clkEd, b);
+
+    // Unset clock leaves @today and @time literal.
+    cs.valid = false;
+    setText(b, clkEd, "", 0);
+    typeClk("@today @time");
+    CHECK(contents(b) == "@today @time");
+
+    // Switching timezone updates the output for the exact same UTC epoch.
+    cs.valid = true;
+    setenv("TZ", "EST5EDT,M3.2.0,M11.1.0", 1);
+    tzset();
+    setText(b, clkEd, "", 0);
+    typeClk("@today @time");
+    CHECK(contents(b) == "Dec 06, 2026 12:11 AM");
+
+    setenv("TZ", "UTC0", 1);
+    tzset();
+    setText(b, clkEd, "", 0);
+    typeClk("@today @time");
+    CHECK(contents(b) == "Dec 06, 2026 05:11 AM");
+
+    // Near-full buffer capacity refuses expansion rather than truncating.
+    {
+      TextBuffer tight;
+      CHECK(tight.allocate(8));
+      Editor tightEd(tight);
+      tightEd.setLiveLayout(2, 420, 300);
+      tightEd.setClockProvider(provider, &cs);
+      setText(tight, tightEd, "@toda", 5);
+      CHECK(tightEd.type("y", 1));
+      CHECK(contents(tight) == "@today");
+    }
+
+    if (hadTz) {
+      setenv("TZ", savedTz.c_str(), 1);
+    } else {
+      unsetenv("TZ");
+    }
+    tzset();
   }
 
   // A style chosen before typing writes nothing until a character is typed.
@@ -3437,6 +3588,59 @@ static void testSyncCardMenu() {
   ui::setPlainUi(false);
 }
 
+static void testMenuBodyConfirm() {
+  std::vector<uint8_t> fb(Canvas::kBufferBytes, 0xFF);
+  Canvas c(fb.data());
+
+  const bool wasPlain = ui::plainUi();
+  const int prevFamily = xcore::fontFamily();
+  ui::setPlainUi(true);
+
+  const Orientation orientations[] = {
+      Orientation::Portrait,
+      Orientation::Landscape,
+      Orientation::PortraitFlipped,
+      Orientation::LandscapeFlipped,
+  };
+
+  for (int fam = 0; fam < xcore::fontFamilyCount(); ++fam) {
+    xcore::setFontFamily(fam);
+    for (Orientation ori : orientations) {
+      c.setOrientation(ori);
+      for (int mode = 0; mode < 2; ++mode) {
+        const bool reserveBar = (mode == 0);
+        const bool showBack = (mode == 1);
+        ui::Menu confirm;
+        confirm.title = "Are you sure?";
+        confirm.body =
+            "Delete \"A very long note name up to forty chars\"?\n\n"
+            "If you've already synced / saved the note to Google Drive, deleting it here only deletes it from "
+            "the device, not in Google Drive.";
+        confirm.add("Cancel");
+        confirm.add("Yes, delete it");
+
+        c.clear();
+        const ui::MenuLayout ml = confirm.draw(c, reserveBar, showBack);
+        CHECK(ml.pages == 1);
+        CHECK(ml.rows.size() == 2u);
+        if (ml.rows.size() == 2u) {
+          CHECK(ml.rows[0].y >= ml.titleY + ml.titleH);
+          CHECK(ml.rows[0].y + ml.rows[0].h <= ml.rows[1].y);
+          CHECK(ml.rows[1].y + ml.rows[1].h <= ml.area.y + ml.area.height);
+          CHECK(ml.hitTestRow(ml.area.x + ml.area.width / 2, ml.rows[0].y + ml.rows[0].h / 2) == 0);
+          CHECK(ml.hitTestRow(ml.area.x + ml.area.width / 2, ml.rows[1].y + ml.rows[1].h / 2) == 1);
+        }
+
+        confirm.clear();
+        CHECK(confirm.body.empty());
+      }
+    }
+  }
+
+  xcore::setFontFamily(prevFamily);
+  ui::setPlainUi(wasPlain);
+}
+
 int main() {
   testUtf8();
   testFonts();
@@ -3463,6 +3667,7 @@ int main() {
   for (uint32_t seed = 101; seed <= 104; ++seed) testLiveEditorFuzz(false, seed);
   testCanvasAndUi();
   testSyncCardMenu();
+  testMenuBodyConfirm();
   testDrawGlyphEquivalence();
   testTouchKeyboard();
   testHidKeyboard();

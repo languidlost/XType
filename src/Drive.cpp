@@ -564,6 +564,15 @@ void noteRenamed(const std::string& from, const std::string& to) {
   saveManifest(manifest);
 }
 
+void noteDeleted(const std::string& name) {
+  JsonDocument manifest;
+  loadManifest(manifest);
+  JsonObject files = manifest["files"].as<JsonObject>();
+  if (files[name.c_str()].isNull()) return;
+  files.remove(name.c_str());
+  saveManifest(manifest);
+}
+
 bool configured() {
   Config cfg;
   return loadConfig(cfg);

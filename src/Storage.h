@@ -77,6 +77,9 @@ void applyTimezone();
 bool setTimezone(const std::string& tz);
 // "11/28/26 8:14 PM" (compact) or "Nov 28, 8:14 PM" (full). Empty for 0.
 std::string formatWhen(uint32_t when, bool compact);
+// "Dec 05, 2026" and "09:11 PM" in the configured time zone. Empty for 0.
+std::string formatDate(uint32_t when);
+std::string formatTime12(uint32_t when);
 
 // --- Per-note facts for the menus ----------------------------------------------------
 struct NoteInfo {
@@ -97,6 +100,8 @@ struct SyncRecord {
 bool recordSynced(const std::vector<SyncRecord>& records);
 // Renames the note's file and its index entry. False if the file could not be renamed.
 bool renameNote(const std::string& from, const std::string& to);
+// Deletes the note's file and removes its index entry. False if deleting the file failed.
+bool deleteNote(const std::string& name);
 
 // --- config.json ---------------------------------------------------------------------
 // Sets the Google client values, keeping any other keys in the file.
@@ -115,7 +120,7 @@ inline constexpr int kTypingFramesX3Uc8279 = 12;
 inline constexpr size_t kMaxRecent = 5;
 
 struct Settings {
-  int fontSize = 2;  // 0 = XS .. 4 = XL
+  int fontSize = 2;  // 0 = XS .. 5 = XXL
   int fontFamily = 0;  // index into xcore's font families (0 = serif)
   xcore::Orientation orientation = xcore::Orientation::Landscape;
   std::string lastNote;
