@@ -1869,6 +1869,7 @@ void show(Refresh mode) {
   // changes too; avoid sending a full frame for small menu/cursor updates.
   const bool stickyPageWindow =
       FREEINK_DEVICE_STICKY && isSsd1677Controller() && mode == Refresh::Page;
+  const bool turnOff = uc || BoardConfig::ACTIVE.displayController == BoardConfig::DisplayController::UC8279;
   const bool window = (mode == Refresh::Fast || stickyPageWindow) && windowBytes <= kMaxWindowBytes &&
                       largestFreeBlock() > windowBytes + 4096;
   if (window) {
